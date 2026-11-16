@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261103-personality-1";
+      const version = "20261116-luck-age-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -11906,11 +11906,11 @@
         const nextDate = new Date(startInfo.startDate);
         nextDate.setFullYear(nextDate.getFullYear() + (i + 1) * 10);
         const endDate = new Date(nextDate);
-        endDate.setDate(endDate.getDate() - 1);
+        endDate.setTime(nextDate.getTime() - 1);
         return {
           pillar: { stem, branch, text: stem + branch, index: cycleIndex(stem, branch) },
-          startAge: Math.floor(startAgeDecimal),
-          endAge: Math.max(Math.floor(startAgeDecimal), Math.ceil(endAgeDecimal) - 1),
+          startAge: startDate.getFullYear() - ctx.birthDate.getFullYear() + 1,
+          endAge: startDate.getFullYear() - ctx.birthDate.getFullYear() + 10,
           startAgeDecimal,
           endAgeDecimal,
           startAgeText: `${startInfo.ageParts.years + i * 10}岁${startInfo.ageParts.months}个月${startInfo.ageParts.days}天${startInfo.ageParts.hours}小时`,
