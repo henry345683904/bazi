@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261116-luck-age-1";
+      const version = "20261116-chart-font-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -3489,6 +3489,19 @@
     #quickQimenDialog .qimen-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #quickQimenDialog .qimen-palace { min-width: 0; padding: 6px; }
     #quickQimenDialog .qimen-palace p { font-size: 11px; overflow-wrap: anywhere; }
+    body.basic-chart-only #xipanFineTable .xipan-symbol-with-gods {
+      font-size: 28px;
+      min-height: 38px;
+      line-height: 38px;
+    }
+    body.basic-chart-only #xipanFineTable .xipan-symbol-with-gods > .gz-big { font-size: inherit; }
+    @media (max-width: 620px) {
+      body.basic-chart-only #xipanFineTable .xipan-symbol-with-gods {
+        font-size: 22px;
+        min-height: 32px;
+        line-height: 32px;
+      }
+    }
     @media (pointer: coarse) {
       body input, body select, body textarea { font-size: 16px !important; }
     }
