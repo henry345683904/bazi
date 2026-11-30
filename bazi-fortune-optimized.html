@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261130-natal-clash-1";
+      const version = "20261130-clash-timing-2";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -13636,13 +13636,24 @@
         for (let i = 0; i < 3; i++) {
           const left = ctx.pillars[i][kind], right = ctx.pillars[i + 1][kind];
           if (pairs[left] !== right) continue;
-          const periods = [i, i + 1].filter((index) => ages[kind][index]).map((index) => {
-            const [start, end] = ages[kind][index];
-            return { label: `${pillarLabels[index]}${kind === "stem" ? "天干" : "地支"}${ctx.pillars[index][kind]}`, start, end,
+          const periods = [i, i + 1].flatMap((index) => {
+            if (!ages[kind][index]) return [];
+            const otherIndex = index === i ? i + 1 : i;
+            const symbol = ctx.pillars[index][kind];
+            if (kind === "branch" && relation(branchElement[ctx.pillars[otherIndex].branch], branchElement[symbol]) !== "财星") return [];
+            const attacker = kind === "stem" ? ctx.pillars[otherIndex].stem : hiddenStems[ctx.pillars[otherIndex].branch]?.[0];
+            const targets = kind === "stem" ? [symbol] : (hiddenStems[symbol] || []);
+            const qiIndex = targets.findIndex((stem) => relation(stemElement[attacker], stemElement[stem]) === "财星");
+            if (qiIndex < 0) return [];
+            const [baseStart, baseEnd] = ages[kind][index];
+            const start = baseStart + (kind === "branch" ? qiIndex * 3 : 0);
+            const end = kind === "branch" ? start + 2 : baseEnd;
+            const qiLabel = kind === "branch" ? ` · ${["本气", "中气", "余气"][qiIndex]}${targets[qiIndex]}受克` : "";
+            return [{ label: `${pillarLabels[index]}${kind === "stem" ? "天干" : "地支"}${symbol}${qiLabel}`, start, end,
               age: end ? `${start}–${end}岁` : `${start}岁及之后`,
-              years: end ? `${birthYear + start - 1}–${birthYear + end - 1}年` : `${birthYear + start - 1}年起` };
+              years: end ? `${birthYear + start - 1}–${birthYear + end - 1}年` : `${birthYear + start - 1}年起` }];
           });
-          hits.push({ relation: `${left}${right}冲`, periods });
+          if (periods.length) hits.push({ relation: `${left}${right}冲`, periods });
         }
       }
       return hits;
