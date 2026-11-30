@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261130-compact-chart-1";
+      const version = "20261130-natal-clash-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -13627,6 +13627,27 @@
       return periods.sort((a, b) => b.score - a.score).slice(0, 1);
     }
 
+    function buildNatalClashAgePeriods(ctx) {
+      const ages = { stem: [[1, 9], [19, 27], null, [46, 54]], branch: [[10, 18], [28, 36], [37, 45], [55, null]] };
+      const birthYear = Number(String(ctx.birthMeta?.solarDateText || ctx.state.birthDate).slice(0, 4));
+      const hits = [];
+      for (const kind of ["stem", "branch"]) {
+        const pairs = kind === "stem" ? stemClashPairs : clashPairs;
+        for (let i = 0; i < 3; i++) {
+          const left = ctx.pillars[i][kind], right = ctx.pillars[i + 1][kind];
+          if (pairs[left] !== right) continue;
+          const periods = [i, i + 1].filter((index) => ages[kind][index]).map((index) => {
+            const [start, end] = ages[kind][index];
+            return { label: `${pillarLabels[index]}${kind === "stem" ? "天干" : "地支"}${ctx.pillars[index][kind]}`, start, end,
+              age: end ? `${start}–${end}岁` : `${start}岁及之后`,
+              years: end ? `${birthYear + start - 1}–${birthYear + end - 1}年` : `${birthYear + start - 1}年起` };
+          });
+          hits.push({ relation: `${left}${right}冲`, periods });
+        }
+      }
+      return hits;
+    }
+
     function renderBasicDisasterPrediction(ctx) {
       const block = Array.from(document.querySelectorAll("#basicAnalysisView .basic-analysis-block"))
         .find((item) => item.querySelector("h3")?.textContent.includes("灾祸"));
@@ -13718,7 +13739,9 @@
       const sevenKillingsText = sevenKillings.length
         ? sevenKillings.map((hit) => `<p><strong>${hit.type} ${escapeHtml(hit.pillar.text)}</strong>　${escapeHtml(hit.age)}　${escapeHtml(hit.years)}<br><span>七杀能量约${hit.score.toFixed(1)}分，${escapeHtml(hit.reasons.join("、"))}；压力、疾病、意外伤灾、处罚或突发责任事件信号增强。</span></p>`).join("")
         : "<p>大运流年中未发现明显七杀能量。</p>";
-      content.innerHTML = `<details class="clash-prediction-details"><summary>天克地冲（${uniqueHits.length}项）</summary><div class="clash-prediction-list">${text}</div></details><details class="clash-prediction-details"><summary>灾煞（${uniqueDisasterShaHits.length}项）</summary><div class="clash-prediction-list">${disasterShaText}</div></details><details class="clash-prediction-details"><summary>七杀（${sevenKillings.length}项）</summary><div class="clash-prediction-list">${sevenKillingsText}</div></details>`;
+      const natalClashes = buildNatalClashAgePeriods(ctx);
+      const natalClashSection = natalClashes.length ? `<details class="clash-prediction-details"><summary>生死劫（${natalClashes.length}项）</summary><div class="clash-prediction-list">${natalClashes.map((hit) => `<p><strong>${escapeHtml(hit.relation)}</strong><br>${hit.periods.map((period) => `${escapeHtml(period.label)}：${escapeHtml(period.age)}（${escapeHtml(period.years)}）`).join("<br>")}</p>`).join("")}<p style="font-size:11px;color:var(--muted)">按自定义年龄表与虚岁列示原局相邻相冲阶段；日干不计岁数。栏目为传统命理标记，不能据此认定疾病、事故或死亡。</p></div></details>` : "";
+      content.innerHTML = natalClashSection + `<details class="clash-prediction-details"><summary>天克地冲（${uniqueHits.length}项）</summary><div class="clash-prediction-list">${text}</div></details><details class="clash-prediction-details"><summary>灾煞（${uniqueDisasterShaHits.length}项）</summary><div class="clash-prediction-list">${disasterShaText}</div></details><details class="clash-prediction-details"><summary>七杀（${sevenKillings.length}项）</summary><div class="clash-prediction-list">${sevenKillingsText}</div></details>`;
     }
 
     function buildNatalHealthProfile(ctx) {
