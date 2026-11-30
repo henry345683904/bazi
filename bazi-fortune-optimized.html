@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261130-clash-timing-2";
+      const version = "20261130-flow-relations-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -12369,8 +12369,10 @@
           const a = left.item.pillar, b = right.item.pillar;
           const element = stemCombineElement(a.stem, b.stem);
           if (element) lines.push(`${[a.stem, b.stem].sort((x, y) => stems.indexOf(x) - stems.indexOf(y)).join("")}合${element}`);
-          branchRelationObjects(a.branch, b.branch).filter((r) => r.type === "合").forEach((r) => {
-            lines.push(`${[a.branch, b.branch].sort((x, y) => branches.indexOf(x) - branches.indexOf(y)).join("")}合${r.element || ""}`);
+          if (stemClashPairs[a.stem] === b.stem) lines.push(`${[a.stem, b.stem].sort((x, y) => stems.indexOf(x) - stems.indexOf(y)).join("")}冲`);
+          const relations = branchRelationObjects(a.branch, b.branch).filter((r) => r.type !== "同");
+          relations.filter((r) => r.type !== "刑" || !relations.some((other) => other.type === "冲" || other.type === "害")).forEach((r) => {
+            lines.push(`${[a.branch, b.branch].sort((x, y) => branches.indexOf(x) - branches.indexOf(y)).join("")}${r.type}${r.type === "合" ? r.element || "" : ""}`);
           });
         }
       }
