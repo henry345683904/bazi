@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261130-flow-relations-1";
+      const version = "20261201-lost-item-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -7896,6 +7896,34 @@
       if (openDialog) openQimenDialog();
     }
 
+    function qimenLostItemText(chart) {
+      const cell = chart.hourRole?.cell;
+      if (!cell) return "";
+      const places = {
+        1: "洗手间、水槽、水杯、饮料瓶或排水管附近",
+        2: "储物柜、纸箱、布袋、衣物或厨房用品附近",
+        3: "木桌、门边、鞋柜、工具或会发声的电器附近",
+        4: "书桌、书本、文件、绿植、木柜或长条物品附近",
+        5: "房间中央、公共台面、堆放杂物或临时收纳的位置",
+        6: "金属柜、钥匙、钟表、工具箱或硬质圆形物品附近",
+        7: "抽屉、首饰盒、金属小件、剪刀或开口容器附近",
+        8: "墙角、门槛、柜底、台阶、鞋盒或厚重家具附近",
+        9: "灯具、屏幕、手机充电器、插座或红色物品附近"
+      };
+      const states = {
+        休门: "可能静置在休息区、软垫或随身收纳物中",
+        生门: "可能与常用物品一起收好，处于柜子或容器内",
+        伤门: "可能处于边角、工具旁或容易磕碰的位置；是否损坏无法由盘面确认",
+        杜门: "可能被遮挡、夹住，或放在关合的柜门与包袋内",
+        景门: "可能在明亮处、电子设备旁，或被纸张与包装覆盖",
+        死门: "可能在不常翻动的储物处、箱底或积压物品下",
+        惊门: "可能靠近出入口、缝隙、金属小件或临时放置的位置",
+        开门: "可能在门口、工作台、通道旁等开放位置"
+      };
+      const heights = { 九地: "位置偏低，可能在底层或物品下面", 九天: "位置偏高，可能在上层架子或柜顶", 太阴: "可能在背面、内层或光线较暗处", 腾蛇: "可能夹在缠绕的线材、衣物或多层杂物间", 六合: "可能与成组物品、袋子或盒子放在一起", 玄武: "可能在视线不易触及的位置；不据此判断被盗", 白虎: "附近可能有硬物、工具或金属边角", 值符: "可能在较显眼、固定或专用的收纳位置" };
+      return `<section class="detail-box"><h3>失物线索</h3><p><strong>方位：</strong>以丢失地点或最后确认持有的位置为中心，${escapeHtml(cell.info.direction)}方向（${escapeHtml(cell.info.name)}）。</p><p><strong>状态：</strong>${escapeHtml(states[cell.door.name] || "可能静置在收纳位置")}；${escapeHtml(heights[cell.god.name] || "")}。</p><p><strong>附近物品：</strong>${escapeHtml(places[cell.palace] || "常用收纳物品附近")}。</p><p style="font-size:11px;color:var(--muted)">按所选起局时刻的时干落宫推演，属于传统象意线索，不能确认真实位置、完好状态或是否被他人拿走。</p></section>`;
+    }
+
     function openQuickQimen() {
       generateQimenChart({ skipHistory: true, date: beijingDateNow() });
       let dialog = document.getElementById("quickQimenDialog");
@@ -7918,7 +7946,7 @@
       dialog.innerHTML = `<div class="qimen-dialog-shell">
         <div class="qimen-dialog-head"><div><h2 style="margin:0">奇门遁甲</h2><small>${escapeHtml(currentQimenChart.timeText)}</small><br><small>时家转盘 · 拆补 · ${currentQimenChart.dun}${currentQimenChart.ju}局 · ${currentQimenChart.yuan.label}</small><br><small>${Object.values(currentQimenChart.pillars).map((p) => escapeHtml(p.text)).join("　")}</small></div><button type="button" class="qimen-dialog-close" data-close-qimen aria-label="关闭">×</button></div>
         <div class="qimen-dialog-body"><div class="qimen-board">${document.getElementById("qimenBoard").innerHTML}</div>
-        <h3>解释</h3><div>${document.getElementById("qimenSummary").innerHTML}</div>
+        ${qimenLostItemText(currentQimenChart)}<h3>解释</h3><div>${document.getElementById("qimenSummary").innerHTML}</div>
         <div class="quick-qimen-detail">${document.getElementById("qimenDetail").innerHTML}</div></div></div>`;
       colorizeGanzhi(dialog);
       refreshLanguage(dialog);
