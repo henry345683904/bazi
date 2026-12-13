@@ -15,9 +15,9 @@
   var DEFAULTS = {
     // 后端代理地址。留空表示尚未接入：聊天会提示"未配置"而不是假装能用。
     endpoint: "",
-    // 代理要求的可选鉴权头（若你的代理用别的方案，在这里改）。
-    authHeader: "",
-    authToken: "",
+    // 附加请求头。Supabase Edge Function 网关通常要求 apikey，
+    // 这里放的必须是"公开"密钥（sb_publishable / anon key），不是 service_role。
+    headers: {},
     // 是否把完整命盘摘要一起发送给模型。
     sendChart: true,
     // 气泡在首次出现时的位置，以及用户拖动后记住的位置。
@@ -291,14 +291,17 @@
       return Promise.reject(new Error(
         "聊天后端尚未配置。\n\n原因：DeepSeek 的 API key 不能写进这个公开页面，" +
         "必须由一个后端代理持有密钥并转发请求。\n\n" +
-        "请把一个可用的代理地址填到 ai-fate-chat.js 顶部的 endpoint（或页面里的 " +
-        "window.AI_FATE_CONFIG.endpoint）。"
+        "请把部署好的代理地址填到页面底部的 window.AI_FATE_CONFIG.endpoint。"
       ));
     }
 
     var headers = { "Content-Type": "application/json" };
-    if (CONFIG.authHeader && CONFIG.authToken) {
-      headers[CONFIG.authHeader] = CONFIG.authToken;
+    // 合并额外的公开请求头（例如 Supabase 网关要求的 apikey）
+    if (CONFIG.headers && typeof CONFIG.headers === "object") {
+      Object.keys(CONFIG.headers).forEach(function (k) {
+        var v = CONFIG.headers[k];
+        if (typeof v === "string" && v) headers[k] = v;
+      });
     }
 
     return fetch(CONFIG.endpoint, {

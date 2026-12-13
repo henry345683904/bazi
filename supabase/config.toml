@@ -1,0 +1,13 @@
+# Supabase Edge Functions 配置
+#
+# ai-fate-chat 必须关闭 JWT 校验：前端访客是匿名的，不会带登录令牌。
+# 安全性由函数内的 Origin 白名单 + 输入长度限制保证，不依赖 JWT。
+#
+# 部署命令（从仓库根目录执行）：
+#   npx supabase functions deploy ai-fate-chat --project-ref <你的项目ref>
+#
+# 环境变量在 Dashboard -> Edge Functions -> Secrets 配置：
+#   DEEPSEEK_API_KEY = sk-xxxxxxxx
+
+[functions.ai-fate-chat]
+verify_jwt = false
