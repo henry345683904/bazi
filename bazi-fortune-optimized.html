@@ -3532,6 +3532,205 @@
     @media (pointer: coarse) {
       body input, body select, body textarea { font-size: 16px !important; }
     }
+
+    /* ===== AI 运势助手：可拖动气泡 + 聊天面板 ===== */
+    .ai-fate-bubble {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 60;
+      width: 60px;
+      height: 60px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      padding: 0;
+      color: #fff;
+      cursor: grab;
+      touch-action: none;
+      background: linear-gradient(135deg, #6d4bb5 0%, #9a5fc4 55%, #c96fa8 100%);
+      box-shadow: 0 10px 26px rgba(78, 42, 130, .38), 0 2px 6px rgba(0, 0, 0, .16);
+      transition: transform .18s ease, box-shadow .18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ai-fate-bubble:hover { transform: scale(1.06); }
+    .ai-fate-bubble:active { cursor: grabbing; }
+    .ai-fate-bubble.is-dragging { cursor: grabbing; transition: none; transform: scale(1.08); }
+    .ai-fate-bubble svg { width: 27px; height: 27px; pointer-events: none; }
+    .ai-fate-bubble .ai-fate-bubble-pulse {
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px solid rgba(154, 95, 196, .55);
+      animation: aiFatePulse 2.6s ease-out infinite;
+      pointer-events: none;
+    }
+    @keyframes aiFatePulse {
+      0% { transform: scale(.86); opacity: .85; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ai-fate-bubble .ai-fate-bubble-pulse { animation: none; opacity: .35; }
+      .ai-fate-bubble { transition: none; }
+    }
+
+    .ai-fate-panel {
+      position: fixed;
+      z-index: 61;
+      right: 16px;
+      bottom: 16px;
+      width: min(392px, calc(100vw - 24px));
+      height: min(560px, calc(100vh - 90px));
+      display: none;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+      border: 1px solid #e2ded6;
+      border-radius: 14px;
+      background: #fffefb;
+      box-shadow: 0 22px 60px rgba(40, 32, 26, .26);
+    }
+    .ai-fate-panel.is-open { display: grid; }
+    .ai-fate-panel.is-maximized {
+      right: 8px;
+      bottom: 8px;
+      width: calc(100vw - 16px);
+      height: calc(100vh - 16px);
+    }
+    .ai-fate-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee8df;
+      background: linear-gradient(135deg, #6d4bb5 0%, #9a5fc4 60%, #c96fa8 100%);
+      color: #fff;
+    }
+    .ai-fate-head-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .ai-fate-head-title strong { font-size: 14px; font-weight: 800; letter-spacing: .01em; }
+    .ai-fate-head-title span {
+      font-size: 11px;
+      opacity: .9;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-fate-head-btn {
+      flex: 0 0 auto;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      padding: 0;
+      color: #fff;
+      cursor: pointer;
+      background: rgba(255, 255, 255, .16);
+    }
+    .ai-fate-head-btn:hover { background: rgba(255, 255, 255, .28); }
+    .ai-fate-head-btn svg { width: 16px; height: 16px; }
+
+    .ai-fate-body {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #fffefb;
+    }
+    .ai-fate-msg {
+      max-width: 88%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .ai-fate-msg.ai { align-self: flex-start; background: #f4f1fa; color: #2e2733; border: 1px solid #e6e0f0; border-bottom-left-radius: 4px; }
+    .ai-fate-msg.me { align-self: flex-end; background: #6d4bb5; color: #fff; border-bottom-right-radius: 4px; }
+    .ai-fate-msg.err { align-self: stretch; max-width: 100%; background: #fff2f2; color: #a12c2c; border: 1px solid #f3d3d3; font-size: 13px; }
+    .ai-fate-msg .ai-fate-typing::after { content: "…"; animation: aiFateDots 1.2s steps(4, end) infinite; }
+    @keyframes aiFateDots { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+
+    .ai-fate-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; background: #fffefb; }
+    .ai-fate-chip {
+      border: 1px solid #ded7ea;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      color: #5b4a6d;
+      background: #faf8fd;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ai-fate-chip:hover { background: #f2ecf9; border-color: #c9bcdd; }
+
+    .ai-fate-inputrow {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid #eee8df;
+      background: #fffdf9;
+    }
+    .ai-fate-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 40px;
+      max-height: 116px;
+      resize: none;
+      border: 1px solid #e0dad0;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #2e2733;
+      background: #fff;
+    }
+    .ai-fate-input:focus { outline: 2px solid rgba(154, 95, 196, .35); outline-offset: 1px; }
+    .ai-fate-send {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      padding: 0;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #6d4bb5 0%, #9a5fc4 100%);
+    }
+    .ai-fate-send:disabled { opacity: .45; cursor: not-allowed; }
+    .ai-fate-send svg { width: 18px; height: 18px; }
+    .ai-fate-note {
+      padding: 0 12px 9px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #9a9186;
+      background: #fffdf9;
+    }
+
+    @media (max-width: 480px) {
+      .ai-fate-panel:not(.is-maximized) {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+        height: min(72vh, calc(100vh - 80px));
+      }
+    }
   </style>
 </head>
   <body class="basic-chart-only">
@@ -14657,6 +14856,76 @@
       applyDisplayMode();
       localizePage();
     });
+  </script>
+
+  <!-- ===== AI 运势助手（前端界面；模型请求经后端代理转发） ===== -->
+  <button class="ai-fate-bubble no-translate" id="aiFateBubble" type="button" title="AI 运势助手" aria-label="打开 AI 运势助手">
+    <span class="ai-fate-bubble-pulse" aria-hidden="true"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3l1.9 4.4L18.5 9l-4.6 1.6L12 15l-1.9-4.4L5.5 9l4.6-1.6z"></path>
+      <path d="M18 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"></path>
+    </svg>
+  </button>
+
+  <aside class="ai-fate-panel no-translate" id="aiFatePanel" role="dialog" aria-modal="false" aria-labelledby="aiFateTitle" aria-hidden="true">
+    <div class="ai-fate-head">
+      <div class="ai-fate-head-title">
+        <strong id="aiFateTitle">AI 运势助手</strong>
+        <span id="aiFateSubject">尚未排盘，先说说你想问什么</span>
+      </div>
+      <button class="ai-fate-head-btn" id="aiFateClear" type="button" title="清空对话" aria-label="清空对话">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M6 6l1 14h10l1-14"></path>
+        </svg>
+      </button>
+      <button class="ai-fate-head-btn" id="aiFateMax" type="button" title="放大 / 还原" aria-label="放大或还原聊天窗口">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+      <button class="ai-fate-head-btn" id="aiFateClose" type="button" title="收起" aria-label="收起聊天窗口">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6L6 18"></path><path d="M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="ai-fate-body" id="aiFateBody"></div>
+
+    <div class="ai-fate-chips" id="aiFateChips">
+      <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我今年整体的运势走势，重点讲财运和事业。">今年运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="请结合我的八字，分析我近三个月的感情走向，以及需要注意的地方。">感情运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="请从我的八字五行喜忌出发，说说我适合从事什么方向的工作，以及财运上怎么把握。">财运事业</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我健康方面需要留意的脏腑和时段。">健康提醒</button>
+    </div>
+
+    <div class="ai-fate-inputrow">
+      <textarea class="ai-fate-input" id="aiFateInput" rows="1" placeholder="想问什么？例如：我今年的财运如何？" aria-label="输入你的问题"></textarea>
+      <button class="ai-fate-send" id="aiFateSend" type="button" title="发送" aria-label="发送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12l16-8-6 16-2.5-6z"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="ai-fate-note">AI 依传统命理推演生成，仅供参考，不构成医疗、投资或人生决策建议。</div>
+  </aside>
+
+  <script src="ai-fate-chat.js"></script>
+  <script>
+    // AI 运势助手 · 部署配置
+    // ------------------------------------------------------------------
+    // 这里只能放"公开信息"：后端代理地址。绝对不要在这里写 DeepSeek 的
+    // API key —— 本页面是公开静态站，任何访客都能查看源码。
+    // 密钥应当配置在后端（Netlify 环境变量 DEEPSEEK_API_KEY）。
+    //
+    // 把下面的 endpoint 换成你实际部署好的代理地址即可启用聊天，
+    // 例如：  https://your-site.netlify.app/.netlify/functions/ai-fate-chat
+    // 留空则聊天会提示"后端尚未配置"，不会有任何请求发出。
+    window.AI_FATE_CONFIG = {
+      endpoint: "",
+      sendChart: true
+    };
   </script>
 </body>
 </html>
