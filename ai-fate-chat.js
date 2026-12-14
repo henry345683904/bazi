@@ -153,6 +153,9 @@
     if (st.timeStandard === "trueSolar") who.push("时辰：真太阳时");
     parts.push(who.join("；"));
     if (rec._pinned) parts.push("（此档案已被命主设为常用）");
+    // 关键：档案里只有出生资料，没有四柱。必须讲清楚，否则模型会自己瞎推排盘。
+    parts.push("【注意】以上仅为出生资料，未包含四柱、五行、十神、大运等排盘结果。");
+    parts.push("不得据此自行推算或猜测任何干支；如需四柱分析，请让用户在网站上对该档案生成一次排盘报告。");
     return parts.join("\n");
   }
 
