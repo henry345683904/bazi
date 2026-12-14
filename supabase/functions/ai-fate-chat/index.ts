@@ -11,9 +11,20 @@
 //   B. CLI：
 //        npx supabase functions deploy ai-fate-chat --project-ref <你的项目ref>
 //
-// 必配环境变量（Dashboard -> Edge Functions -> Secrets）：
-//   DEEPSEEK_API_KEY = sk-xxxxxxxx            必填，模型密钥
-//   AI_FATE_ALLOWED_ORIGIN = https://myfate.nz  可选，逗号分隔多个来源
+// 环境变量（Dashboard -> Edge Functions -> Secrets，均可用 CLI 设置）：
+//   DEEPSEEK_API_KEY       必填，模型密钥（官方或第三方中转的 key 都可以）
+//   AI_UPSTREAM_BASE_URL   上游地址，OpenAI 兼容格式。默认官方
+//                          https://api.deepseek.com/v1
+//                          用第三方中转时填第三方地址，例如
+//                          https://yuanyuaicloud.cn/v1
+//   AI_MODEL               模型名，默认 deepseek-v4-pro-0813
+//   AI_FATE_ALLOWED_ORIGIN 可选，来源白名单，逗号分隔
+//
+// 用第三方中转时的完整配置示例：
+//   npx supabase secrets set --project-ref <ref> \
+//     DEEPSEEK_API_KEY=sk-xxx \
+//     AI_UPSTREAM_BASE_URL=https://yuanyuaicloud.cn/v1 \
+//     AI_MODEL=deepseek-v4-pro-0813
 //
 // 本函数必须关闭 JWT 校验（前端是匿名访客，没有登录态）：
 //   config.toml 里写 [functions.ai-fate-chat] verify_jwt = false
@@ -27,10 +38,25 @@
 //   - 客户端不能传 system 角色，防提示词注入覆盖服务端规则
 //   - 上游超时控制；错误信息脱敏，不回传上游原文和密钥片段
 
-const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-// 模型名按 DeepSeek 官方最新定名（旧名 deepseek-chat 已废弃）。
-// 想用更便宜的可以换成 deepseek-flash。
-const MODEL = "deepseek-v4-pro-0813";
+// 上游模型服务地址（OpenAI 兼容格式）。
+// 默认走官方；若使用第三方中转，在环境变量 AI_UPSTREAM_BASE_URL 里配，
+// 例如 https://yuanyuaicloud.cn/v1 ，函数会自动拼上 /chat/completions。
+const DEFAULT_UPSTREAM_BASE = "https://api.deepseek.com/v1";
+// 模型名由环境变量 AI_MODEL 覆盖，默认用第三方中转提供的 deepseek-v4-pro-0813。
+const DEFAULT_MODEL = "deepseek-v4-pro-0813";
+
+function upstreamUrl(): string {
+  let raw = (Deno.env.get("AI_UPSTREAM_BASE_URL") ?? "").trim();
+  if (!raw) raw = DEFAULT_UPSTREAM_BASE;
+  raw = raw.replace(/\/+$/, "");
+  // 允许只填到域名，或已经填了 /chat/completions
+  if (raw.endsWith("/chat/completions")) return raw;
+  return raw + "/chat/completions";
+}
+
+function modelName(): string {
+  return (Deno.env.get("AI_MODEL") ?? "").trim() || DEFAULT_MODEL;
+}
 
 const MAX_BODY_BYTES = 32 * 1024; // 整个请求体上限
 const MAX_MESSAGES = 16; // 最多保留的历史条数
@@ -195,7 +221,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (chartText.length > MAX_CHART_CHARS) chartText = chartText.slice(0, MAX_CHART_CHARS);
 
   const body = {
-    model: MODEL,
+    model: modelName(),
     messages: buildUpstreamMessages(chartText, messages),
     temperature: 0.8,
     max_tokens: 900,
@@ -204,9 +230,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+  const targetUrl = upstreamUrl();
 
   try {
-    const upstream = await fetch(DEEPSEEK_URL, {
+    const upstream = await fetch(targetUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -246,7 +273,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const usage = (data as Record<string, unknown>).usage ?? null;
-    const model = (data as Record<string, unknown>).model ?? MODEL;
+    const model = (data as Record<string, unknown>).model ?? modelName();
     return json({ reply, model, usage }, 200, cors);
   } catch (err) {
     const aborted = err instanceof Error && (err.name === "AbortError" || err.message.includes("abort"));

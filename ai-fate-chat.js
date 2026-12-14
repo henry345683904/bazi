@@ -24,7 +24,15 @@
     storageKey: "aiFateChat.v1"
   };
 
+  // 配置在脚本加载时读取；init 时会再合并一次，允许配置脚本排在后面。
   var CONFIG = Object.assign({}, DEFAULTS, window.AI_FATE_CONFIG || {});
+
+  function mergeConfig() {
+    if (window.AI_FATE_CONFIG && typeof window.AI_FATE_CONFIG === "object") {
+      CONFIG = Object.assign({}, DEFAULTS, window.AI_FATE_CONFIG);
+    }
+    return CONFIG;
+  }
 
   var els = {};
   var state = {
@@ -282,6 +290,8 @@
   }
 
   function requestReply() {
+    // 每次请求前重新合并一次配置，避免配置脚本晚于本脚本执行时读不到地址
+    mergeConfig();
     var summary = CONFIG.sendChart ? chartSummary(readChart()) : "";
     var history = state.messages.slice(-12).map(function (m) {
       return { role: m.role, content: m.content };
@@ -483,6 +493,7 @@
   /* ------------------------------------------------------------------ */
 
   function init() {
+    mergeConfig();
     els.bubble = document.getElementById("aiFateBubble");
     els.panel = document.getElementById("aiFatePanel");
     els.body = document.getElementById("aiFateBody");
@@ -539,6 +550,7 @@
     open: function () { if (!state.open) openPanel(); },
     close: closePanel,
     chartSummary: function () { return chartSummary(readChart()); },
-    config: CONFIG
+    // 用 getter 返回当前配置，避免 mergeConfig 替换对象后这里仍指向旧引用
+    get config() { return CONFIG; }
   };
 })();
