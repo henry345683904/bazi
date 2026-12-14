@@ -53,14 +53,32 @@
    * 其中包含 pillars / state / dayElement / favorable / lucks 等字段。
    */
   function readChart() {
+    // 注意：页面的 chartContext 是顶层 let 声明的，let 不会挂到 window 上，
+    // 所以必须用裸标识符读取（本脚本是普通 script，与页面脚本共享全局词法作用域），
+    // 读 window.chartContext 永远是 undefined —— 这是之前的根本缺陷。
     var ctx = null;
     try {
-      // chartContext 是页面顶层 let 变量，正常情况可直接读取。
-      ctx = (typeof window.chartContext !== "undefined" && window.chartContext) || null;
+      if (typeof chartContext !== "undefined" && chartContext) ctx = chartContext;
     } catch (_) {
       ctx = null;
     }
+    // 兜底：某些构建可能把它挂到 window 上
+    if (!ctx) {
+      try {
+        if (window.chartContext) ctx = window.chartContext;
+      } catch (_) {
+        ctx = null;
+      }
+    }
     if (!ctx || !ctx.pillars) return null;
+    // 页面排盘的 ctx 本身不带十神分布，这里补算一份（不写回页面对象）
+    if (!ctx.tenGodScores && typeof tenGodScores === "function") {
+      try {
+        var enriched = Object.create(ctx);
+        enriched.tenGodScores = tenGodScores(ctx);
+        return enriched;
+      } catch (_) { /* 补算失败就用原对象 */ }
+    }
     return ctx;
   }
 
@@ -143,6 +161,20 @@
     if (!rec) return "";
     var st = rec.state || {};
     var parts = [];
+
+    // 自动排盘：用页面自己的算法把这份档案算成完整命盘，不再只给出生日期。
+    var computed = computeChartForState(st);
+    if (computed) {
+      // chartSummary 里已经包含姓名/性别/出生资料，不需要再重复一遍
+      var detail = chartSummary(computed);
+      if (detail) {
+        if (rec._pinned) detail += "\n（此档案已被命主设为常用）";
+        detail += "\n（以上四柱、五行、十神、大运均由本站排盘算法自动推算得出，可直接据此分析。）";
+        return detail;
+      }
+    }
+
+    // 兜底：自动排盘失败时，只给出生资料，并明确说明缺失
     var who = ["姓名/称呼：" + rec.name];
     if (st.gender) who.push("性别：" + st.gender);
     who.push("出生日期：" + rec.birthDate);
@@ -153,10 +185,95 @@
     if (st.timeStandard === "trueSolar") who.push("时辰：真太阳时");
     parts.push(who.join("；"));
     if (rec._pinned) parts.push("（此档案已被命主设为常用）");
-    // 关键：档案里只有出生资料，没有四柱。必须讲清楚，否则模型会自己瞎推排盘。
-    parts.push("【注意】以上仅为出生资料，未包含四柱、五行、十神、大运等排盘结果。");
-    parts.push("不得据此自行推算或猜测任何干支；如需四柱分析，请让用户在网站上对该档案生成一次排盘报告。");
+
+    parts.push("【注意】以上仅为出生资料，未能自动完成排盘（可能是出生地或时间需要校正）。");
+    parts.push("不得据此自行推算或猜测任何干支；请让用户在网站上对该档案生成一次排盘报告。");
     return parts.join("\n");
+  }
+
+  /**
+   * 用页面自身的排盘算法，为任意一份出生资料算出完整命盘。
+   * 不碰表单、不渲染、不写 chartContext，纯粹取结果，不会干扰用户当前界面。
+   */
+  function computeChartForState(st) {
+    if (!st || !st.birthDate || !st.birthTime) return null;
+    try {
+      // 这些函数来自页面主脚本，用裸标识符访问
+      if (typeof resolveBirthDate !== "function" ||
+          typeof yearPillar !== "function" ||
+          typeof buildLuckCycles !== "function") {
+        return null;
+      }
+
+      // 补齐排盘所需的默认字段（复用页面自己的默认值）
+      var state = {
+        name: st.name || "",
+        gender: st.gender || "",
+        birthDate: st.birthDate,
+        birthTime: st.birthTime,
+        city: st.city || "",
+        calendar: st.calendar || "solar",
+        lunarLeap: st.lunarLeap || "normal",
+        timeStandard: st.timeStandard || "clock",
+        timezoneOffset: st.timezoneOffset || "",
+        longitude: st.longitude || "",
+        daylightSaving: st.daylightSaving || "no",
+        dayBoundary: st.dayBoundary || "midnight",
+        focus: st.focus || "overall"
+      };
+
+      var birthMeta = resolveBirthDate(state);
+      if (!birthMeta || !birthMeta.date) return null;
+      var date = birthMeta.date;
+
+      var y = yearPillar(date, birthMeta.timezoneOffset);
+      var m = monthPillar(date, y.index % 10, birthMeta.timezoneOffset);
+      var d = dayPillar(date, state.dayBoundary);
+      var h = hourPillar(date, d.index % 10);
+      var pillars = [y, m, d, h];
+
+      var counts = countElements(pillars);
+      var dayElement = stemElement[d.stem];
+      var baseStrength = strengthLabel(dayElement, counts, pillars);
+      var baseFavorable = favorableElements(dayElement, baseStrength);
+
+      var ctx = {
+        state: state,
+        birthDate: date,
+        birthMeta: birthMeta,
+        pillars: pillars,
+        counts: counts,
+        dayElement: dayElement,
+        natalStrength: baseStrength,
+        natalFavorable: baseFavorable,
+        baseStrength: baseStrength,
+        strength: baseStrength,
+        favorable: baseFavorable,
+        lucks: []
+      };
+
+      // 与页面 generate() 完全一致的后处理步骤
+      ctx.lucks = buildLuckCycles(ctx);
+      if (typeof dynamicStrengthProfile === "function") {
+        ctx.dynamicStrength = dynamicStrengthProfile(ctx, new Date());
+        if (ctx.dynamicStrength && ctx.dynamicStrength.current) ctx.strength = ctx.dynamicStrength.current;
+      }
+      if (typeof simpleStrengthLabel === "function") {
+        ctx.currentYearStrengthLabel = simpleStrengthLabel(ctx, new Date(new Date().getFullYear(), 0, 1, 12));
+      }
+      ctx.favorable = favorableElements(dayElement, ctx.strength);
+      if (typeof buildPattern === "function") ctx.pattern = buildPattern(ctx);
+
+      // 补充十神分布（页面自带算法，让 AI 能看到比劫财官印的强弱）
+      if (typeof tenGodScores === "function") {
+        try { ctx.tenGodScores = tenGodScores(ctx); } catch (_) { /* 忽略 */ }
+      }
+
+      // 关键：绝不写入页面全局 chartContext，避免污染用户当前排盘
+      return ctx;
+    } catch (_) {
+      return null;
+    }
   }
 
   /** 当前用于对话的命盘：优先实时排盘结果，否则用选中的已保存档案。 */
@@ -181,7 +298,15 @@
   function pillarText(p) {
     if (!p) return "";
     if (typeof p === "string") return p;
-    return p.text || [p.stem, p.branch].filter(Boolean).join("") || "";
+    if (p.text) return p.text;
+    // 大运对象形如 { pillar: { stem, branch, text }, startYear, endYear, ... }
+    if (p.pillar) {
+      var inner = p.pillar;
+      if (typeof inner === "string") return inner;
+      if (inner && inner.text) return inner.text;
+      if (inner && inner.stem) return inner.stem + (inner.branch || "");
+    }
+    return [p.stem, p.branch].filter(Boolean).join("") || "";
   }
 
   /** 把命盘压缩成一段模型可读的纯文本摘要。只放客观信息，不放推断。 */
@@ -252,6 +377,32 @@
 
     if (ctx.currentYearStrengthLabel) {
       parts.push("本年度日主状态：" + ctx.currentYearStrengthLabel);
+    }
+
+    // 十神分布：让模型知道比劫、食伤、财、官杀、印各自强弱
+    if (Array.isArray(ctx.tenGodScores) && ctx.tenGodScores.length) {
+      var gods = ctx.tenGodScores
+        .filter(function (g) { return g && g.percent >= 3; })
+        .sort(function (a, b) { return b.percent - a.percent; })
+        .map(function (g) { return g.name + " " + Math.round(g.percent) + "%"; });
+      if (gods.length) parts.push("十神分布：" + gods.join("、"));
+    }
+
+    // 流年：当前年柱与十神，帮助分析当年运势
+    try {
+      if (typeof yearPillar === "function" && typeof tenGod === "function") {
+        var thisYear = yearPillar(new Date());
+        if (thisYear && thisYear.text) {
+          var dayStem = ctx.pillars[2].stem;
+          var yGod = tenGod(dayStem, thisYear.stem);
+          parts.push("当前流年：" + thisYear.text + (yGod ? "（流年天干为" + yGod + "）" : ""));
+        }
+      }
+    } catch (_) { /* 忽略 */ }
+
+    // 当年大运的十神，进一步减少模型的推测空间
+    if (ctx.currentLuckGod) {
+      parts.push("当前大运十神：" + ctx.currentLuckGod);
     }
 
     return parts.join("\n");
@@ -411,10 +562,32 @@
     if (active.kind === "saved") {
       var rec = active.record;
       var extra = active.all.length > 1 ? "（你一共保存了 " + active.all.length + " 份八字档案，可以在上方切换命主）" : "";
+      // 已自动为该档案排盘，直接把四柱报出来，让用户知道 AI 真的算过了
+      var auto = computeChartForState(rec.state || {});
+      if (auto) {
+        var four = auto.pillars.map(pillarText).filter(Boolean).join(" ");
+        var dayPillarText = pillarText(auto.pillars[2]);
+        var bits2 = [];
+        if (dayPillarText) bits2.push(dayPillarText + "日");
+        if (auto.dayElement) bits2.push(auto.dayElement + "日主");
+        var strengthLabel2 = (auto.strength && auto.strength.label) ? auto.strength.label : "";
+        if (strengthLabel2) bits2.push(strengthLabel2);
+        addMessage(
+          "assistant",
+          "我已经读取你保存的八字档案：" + rec.name + "（" + rec.birthDate + " " + rec.birthTime + "）" + extra + "。\n\n" +
+          "并已自动为这份档案完成排盘：\n" +
+          "四柱 " + four + "\n" +
+          (bits2.length ? bits2.join(" · ") + "\n" : "") +
+          (auto.favorable && auto.favorable.length ? "喜用 " + auto.favorable.join("、") + "\n" : "") +
+          "\n现在可以直接问你想了解的方面。"
+        );
+        return;
+      }
       addMessage(
         "assistant",
         "我已经读取你保存的八字档案：" + rec.name + "（" + rec.birthDate + " " + rec.birthTime + "）" + extra +
-        "。不过页面上还没有生成排盘结果，如果你要更细的五行、十神、大运分析，建议先点开这份档案生成一次报告。\n\n" +
+        "。不过这份档案的出生资料还不足以自动排盘（可能缺少出生地或需要校正时间），" +
+        "建议先点开这份档案生成一次报告。\n\n" +
         "现在想先问什么？"
       );
       return;
