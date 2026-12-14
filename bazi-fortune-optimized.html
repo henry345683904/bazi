@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261204-qimen-timing-1";
+      const version = "20261215-ink-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -3760,6 +3760,155 @@
         height: min(72vh, calc(100vh - 80px));
       }
     }
+    /* Shared visual layer for the four main views. */
+    body.basic-chart-only {
+      --ink:#203833; --muted:#586e69; --line:#d9e4df;
+      --jade:#145b50; --jade-deep:#103e37; --rose:#a13939;
+      --paper:#f3f7f5; --shadow:0 6px 24px #153e3510;
+      background:#f3f7f5; color:var(--ink);
+      font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+      font-variant-numeric:tabular-nums;
+    }
+    .basic-chart-only .app::before {
+      position:fixed; inset:auto 0 0; width:100%; height:min(44vh,480px);
+      border:0; border-radius:0; transform:none; box-shadow:none;
+      background:url("ink-ridges.png") center bottom / 100% 100% no-repeat;
+      pointer-events:none;
+    }
+    body.basic-chart-only .app { padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
+    body.basic-chart-only .topbar { padding:12px 0; margin-bottom:12px; border:0; flex-direction:row; }
+    .basic-chart-only .brand-title-row h1, .basic-chart-only .panel-title h2,
+    .basic-chart-only .basic-analysis-block h3, .basic-chart-only dialog h2 {
+      font-family:"Songti SC","STSong","SimSun",serif; color:#163f37; font-weight:700;
+    }
+    .basic-chart-only .brand-title-row h1 { font-size:27px; }
+    .basic-chart-only .seal { background:#a33737; box-shadow:none; }
+    .basic-chart-only .top-tools :is(#languageToggle,#codeLoginBtn) {
+      width:46px; min-height:36px; padding:0; font-size:12px; color:var(--jade-deep);
+      background:#ffffffd9; border:1px solid #cfddd7; border-radius:7px;
+    }
+    html[lang=en] .basic-chart-only .top-tools #codeLoginBtn { width:62px; }
+    .basic-chart-only .analysis-notice-button,.basic-chart-only .events-2026-trigger {
+      color:#943433; background:#fff5f1; border-color:#edcfc6; box-shadow:none;
+    }
+    .basic-chart-only .panel { background:#fffffffa; border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); }
+    body.basic-chart-only .form-panel { width:100%; max-width:740px; margin:auto; padding:24px; }
+    .basic-chart-only .form-panel .panel-title { margin:0 0 16px; }
+    #baziForm { gap:13px; }
+    #baziForm .grid-two:has(#lunarLeapField[hidden]) { grid-template-columns:1fr; }
+    #baziForm .field label { font-size:13px; font-weight:600; color:#405a54; }
+    #baziForm :is(input:not([type=radio]),select),.code-login-dialog input {
+      background-color:#fbfdfc; border:1px solid #ceddd6; border-radius:6px; color:var(--ink);
+      min-height:42px; min-width:0; box-shadow:none;
+    }
+    #baziForm :is(input:not([type=radio]),select):focus,.code-login-dialog input:focus {
+      border-color:#368575; outline:3px solid #3286701c; background-color:white;
+    }
+    #baziForm .switch { border:0; background:#edf3f0; padding:3px; border-radius:7px; }
+    #baziForm .switch input:checked + label { background:white; color:var(--jade); box-shadow:0 1px 4px #16382c22; }
+    #baziForm .switch input:focus-visible + label { outline:2px solid var(--jade); }
+    .basic-chart-only .btn:not(.secondary),.basic-chart-only .ai-fate-send,
+    .basic-chart-only .ai-fate-head,.basic-chart-only .ai-fate-msg.me,.basic-chart-only .ai-fate-bubble {
+      background:#155b50; color:white; border-color:transparent; box-shadow:none;
+    }
+    #baziForm .btn { min-height:44px; border-radius:7px; }
+    .basic-chart-only :is(.btn.secondary,.icon-command,.basic-record-action,.qimen-dialog-close,.tag) {
+      color:var(--jade); background:#edf5f1; border-color:#d7e7df; box-shadow:none;
+    }
+    #basicSavedRecords { border-top:1px solid var(--line); padding-top:16px; margin-top:18px; }
+    #basicSavedRecords h3 { font-size:15px; margin-bottom:8px; }
+    #basicSavedList { color:var(--muted); font-size:13px; }
+    #basicSavedList .basic-record-action { width:32px; height:32px; }
+    #basicSavedList .basic-record-open { color:var(--ink); overflow-wrap:anywhere; }
+    #basicAnalysisView,#basicResolveView { padding:0 8px; }
+    #basicResolveView { max-width:640px; margin:auto; line-height:1.7; }
+    .resolve-contact-qr { border:1px solid var(--line); box-shadow:var(--shadow); }
+    .basic-analysis-grid { align-items:start; }
+    .basic-analysis-block .analysis-content { display:block; text-align:left; }
+    .basic-chart-only :is(.clash-prediction-details,.five-ghost-details) {
+      margin:0; background:transparent; border:0; border-top:1px solid var(--line);
+    }
+    .basic-analysis-block h3 { font-size:17px; margin-bottom:12px; }
+    .basic-chart-only :is(.clash-prediction-details,.five-ghost-details) > summary {
+      display:flex; align-items:center; justify-content:space-between; gap:6px; padding:11px 4px;
+      font-size:14px; font-weight:500; text-align:left; color:var(--ink); list-style:none;
+    }
+    .basic-chart-only :is(.clash-prediction-details,.five-ghost-details) summary::-webkit-details-marker { display:none; }
+    .basic-chart-only :is(.clash-prediction-details,.five-ghost-details) > summary::after {
+      content:""; width:6px; height:6px; margin-right:6px; flex:none;
+      border:solid #60867b; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+    }
+    .basic-chart-only details[open] > summary::after { transform:rotate(225deg); }
+    .basic-chart-only :is(.clash-prediction-list,.five-ghost-content) { background:#f5f9f7; padding:6px 10px; line-height:1.7; }
+    body.basic-chart-only #xipanFineTable tr:nth-child(odd),
+    body.basic-chart-only #fullChart .flow-title,body.basic-chart-only #fineCombinationSummary > div:nth-child(odd) { background:#e1ede8; color:#21483e; }
+    body.basic-chart-only #xipanFineTable tr:nth-child(even),
+    body.basic-chart-only #fineCombinationSummary > div:nth-child(even),
+    body.basic-chart-only #fullChart :is(#luckTimeline,#yearFlow,#monthFlow,#dayFlow) .pick { background-color:#fafcfb; }
+    body.basic-chart-only #xipanFineTable :is(td,th) { border-color:#c9dad3; }
+    body.basic-chart-only #fullChart :is(#luckTimeline,#yearFlow,#monthFlow,#dayFlow) .pick.active {
+      outline-color:#176656; background-color:#d3eee5; border-color:#176656 !important;
+    }
+    .basic-chart-only :is(.qimen-dialog,.code-login-dialog,.ai-fate-panel) { border:1px solid var(--line); border-radius:8px; box-shadow:0 16px 60px #0c292937; }
+    .basic-chart-only dialog::backdrop { background:#0d27275c; backdrop-filter:blur(4px); }
+    .basic-chart-only .qimen-dialog-head { background:#f1f7f4; border-color:var(--line); }
+    .basic-chart-only .qimen-dialog-body { background:#fff; overscroll-behavior:contain; }
+    #quickQimenDialog .qimen-palace.active { background:#e6f4ee; box-shadow:inset 0 0 0 1px var(--jade); }
+    #quickQimenDialog .detail-box { border:0; border-top:1px solid var(--line); background:transparent; padding:12px 0; border-radius:0; }
+    .basic-chart-only :is(.ai-fate-body,.ai-fate-subjectbar,.ai-fate-chip,.ai-fate-msg.ai,.ai-fate-inputrow,.ai-fate-note,.ai-fate-chips) {
+      background:#f4f8f6; color:var(--ink); border-color:var(--line);
+    }
+    .basic-chart-only .ai-fate-msg.ai { background:white; }
+    .basic-chart-only .ai-fate-bubble-pulse { display:none; }
+    #baziBottomNav { background:#fffffffa; border:1px solid var(--line); box-shadow:0 4px 24px #16362f1c; padding:4px; }
+    #baziBottomNav button { border:0; min-height:52px; border-radius:6px; font-size:12px; }
+    #baziBottomNav button.active { background:#e4f1eb; color:var(--jade); }
+    html[lang=en] #baziForm :is(input,select,.btn) { font-size:16px; }
+    .basic-chart-only .ai-fate-input:focus { outline-color:#52988777; }
+    body.basic-chart-only #monthFlow .month-range .month-range-divider { display:inline; font:inherit; }
+    #monthFlow .month-range br { display:none; }
+    @media(max-width:760px) {
+      #baziBottomNav { width:calc(100% - 16px); padding-right:58px; bottom:max(8px,env(safe-area-inset-bottom)); }
+      #aiFateBubble { transform:none !important; inset:auto 18px calc(max(8px,env(safe-area-inset-bottom)) + 10px) auto; width:42px; height:42px; cursor:pointer; }
+      #aiFateBubble svg { width:22px; height:22px; }
+      .basic-chart-only .app::before { height:250px; background-size:cover; }
+    }
+    @media(max-width:620px) {
+      body.basic-chart-only #monthFlow .pick > .month-range { line-height:1.15; white-space:nowrap; }
+      #monthFlow .month-range br { display:block; }
+      body.basic-chart-only #monthFlow .month-range .month-range-divider { display:none; }
+      body.basic-chart-only .topbar { padding:6px 0; margin-bottom:6px; }
+      body.basic-chart-only .brand-title-row h1 { font-size:19px; }
+      .basic-chart-only .brand { gap:6px; }
+      .basic-chart-only .seal { width:30px; height:30px; }
+      .basic-chart-only .top-tools :is(#languageToggle,#codeLoginBtn) { width:38px; }
+      body.basic-chart-only .form-panel { padding:14px; }
+      #baziForm { gap:9px; }
+      #baziForm :is(input:not([type=radio]),select) { min-height:39px; padding-inline:7px; }
+      #baziForm .field label { font-size:12px; }
+      #basicAnalysisView,#basicResolveView { padding:0; }
+      body.basic-chart-only #xipanFineTable .xipan-symbol-with-gods { font-size:20px; }
+      #xipanFineTable .xipan-symbol-gods span { max-width:1em; white-space:normal; }
+    }
+    @media(max-width:360px) {
+      html[lang=en] #baziForm .grid-two { grid-template-columns:1fr; }
+      .basic-chart-only .seal { display:none; }
+      body.basic-chart-only #xipanFineTable .xipan-symbol-with-gods { font-size:17px; }
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      @keyframes view-in { from { opacity:0; transform:translateY(5px); } }
+      .basic-chart-only :is(.form-panel,#fullChart,#basicAnalysisView,#basicResolveView,dialog[open],.ai-fate-panel.is-open,details[open] > div) {
+        animation:view-in .19s ease-out;
+      }
+      .basic-chart-only :is(button:not(.ai-fate-bubble),input,select,summary,summary::after) {
+        transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .16s;
+      }
+      .basic-chart-only button:not(.ai-fate-bubble):active { transform:translateY(1px); }
+    }
+    @media(hover:hover) {
+      #baziForm .btn:not(.secondary):hover { background:#0d493f; }
+      #baziBottomNav button:hover,.basic-chart-only details summary:hover,.basic-record-row:hover { background:#eef6f2; }
+    }
   </style>
 </head>
   <body class="basic-chart-only">
@@ -3786,7 +3935,7 @@
           <button type="button" data-display-mode-choice="pro" title="显示完整分析过程">专业版</button>
         </div>
         <button class="code-login-button" type="button" id="codeLoginBtn">登录</button>
-        <button class="language-toggle" type="button" id="languageToggle" title="切换中英文">English</button>
+        <button class="language-toggle" type="button" id="languageToggle" title="切换中英文">EN</button>
         <span class="developer-credit no-translate">Henry开发免费使用</span>
         <button class="account-shortcut" type="button" id="accountToggle" aria-expanded="false" title="账号与查询记录">
           <i data-lucide="user-round" aria-hidden="true"></i>
@@ -4496,6 +4645,13 @@
     };
 
     const exactEnglish = {
+      "2026大事件": "2026 Events",
+      "奇门起局": "Qimen",
+      "常用八字记录": "Saved charts",
+      "暂无保存记录": "No saved charts",
+      "首页": "Home",
+      "分析": "Analysis",
+      "化解": "Remedies",
       "八字运势测算": "Bazi Fortune Analysis",
       "输入出生信息，直接生成应事预测。": "Enter birth details to generate concrete event predictions.",
       "八字页面导航": "Bazi Navigation",
@@ -12948,7 +13104,7 @@
       const monthFlow = document.getElementById("monthFlow");
       monthFlow.innerHTML = months.map((m, i) => `
         <button class="pick ${i === selectedMonth ? "active" : ""}" type="button" data-month="${i}">
-          <strong>${flowPillarSymbols(chartContext, m.pillar)}</strong><span>${escapeHtml(m.label || `${m.month}月`)}</span>
+          <strong>${flowPillarSymbols(chartContext, m.pillar)}</strong><span class="month-range">${escapeHtml(m.label || `${m.month}月`).replace("-", '<span class="month-range-divider">-</span><br>')}</span>
         </button>
       `).join("");
       colorizeGanzhi(monthFlow);
