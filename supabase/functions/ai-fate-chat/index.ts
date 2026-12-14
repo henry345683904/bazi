@@ -62,6 +62,7 @@ const MAX_BODY_BYTES = 32 * 1024; // 整个请求体上限
 const MAX_MESSAGES = 16; // 最多保留的历史条数
 const MAX_MESSAGE_CHARS = 2000; // 单条消息上限
 const MAX_CHART_CHARS = 4000; // 命盘摘要上限
+const MAX_SITE_CHARS = 2000; // 站点信息上限
 const UPSTREAM_TIMEOUT_MS = 45000;
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -149,15 +150,19 @@ function sanitizeMessages(raw: unknown): ChatMessage[] {
   return trimmed;
 }
 
-function buildUpstreamMessages(chartText: string, messages: ChatMessage[]) {
+function buildUpstreamMessages(chartText: string, siteText: string, messages: ChatMessage[]) {
   const system = [SYSTEM_PROMPT];
   if (chartText) {
     system.push("", "【命主命盘】", chartText);
   } else {
     system.push(
       "",
-      "【命主命盘】用户尚未生成命盘，无法获取四柱信息。请先说明这一点，再回答用户能回答的部分。",
+      "【命主命盘】目前没有读取到任何命盘：用户既没有在页面生成命盘，也没有保存过八字档案。",
+      "请先说明这一点，并提示用户可以在左侧填入出生资料生成报告，或保存为常用八字后再来提问。",
     );
+  }
+  if (siteText) {
+    system.push("", "【站点信息】", siteText);
   }
   return [{ role: "system", content: system.join("\n") }, ...messages];
 }
@@ -220,9 +225,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
   let chartText = typeof payload.chart === "string" ? payload.chart.trim() : "";
   if (chartText.length > MAX_CHART_CHARS) chartText = chartText.slice(0, MAX_CHART_CHARS);
 
+  // 站点信息由前端传入（页面上的公开事实），限制长度防止被塞进超长内容
+  let siteText = typeof payload.site === "string" ? payload.site.trim() : "";
+  if (siteText.length > MAX_SITE_CHARS) siteText = siteText.slice(0, MAX_SITE_CHARS);
+
   const body = {
     model: modelName(),
-    messages: buildUpstreamMessages(chartText, messages),
+    messages: buildUpstreamMessages(chartText, siteText, messages),
     temperature: 0.8,
     max_tokens: 900,
     stream: false,

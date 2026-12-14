@@ -3663,7 +3663,36 @@
     @keyframes aiFateDots { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
 
     .ai-fate-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; background: #fffefb; }
-    .ai-fate-chip {
+
+    /* 命主切换条 */
+    .ai-fate-subjectbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #eee8df;
+      background: #faf8fd;
+    }
+    .ai-fate-subjectbar[hidden] { display: none; }
+    .ai-fate-subjectbar-label {
+      flex: 0 0 auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b5f7a;
+    }
+    .ai-fate-subject-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid #ded7ea;
+      border-radius: 8px;
+      background: #fff;
+      color: #3d3448;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .ai-fate-subject-select:focus { outline: 2px solid rgba(154, 95, 196, .35); outline-offset: 1px; }    .ai-fate-chip {
       border: 1px solid #ded7ea;
       border-radius: 999px;
       padding: 6px 11px;
@@ -14891,6 +14920,12 @@
       </button>
     </div>
 
+    <!-- 命主切换：只在保存了多份八字档案时显示 -->
+    <div class="ai-fate-subjectbar" id="aiFateSubjectBar" hidden>
+      <label class="ai-fate-subjectbar-label" for="aiFateSubjectSelect">命主</label>
+      <select class="ai-fate-subject-select" id="aiFateSubjectSelect" aria-label="选择要闲聊的命主"></select>
+    </div>
+
     <div class="ai-fate-body" id="aiFateBody"></div>
 
     <div class="ai-fate-chips" id="aiFateChips">
@@ -14898,6 +14933,7 @@
       <button class="ai-fate-chip" type="button" data-ai-prompt="请结合我的八字，分析我近三个月的感情走向，以及需要注意的地方。">感情运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请从我的八字五行喜忌出发，说说我适合从事什么方向的工作，以及财运上怎么把握。">财运事业</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我健康方面需要留意的脏腑和时段。">健康提醒</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="这个网站有哪些功能？我该怎么用它？">网站怎么用</button>
     </div>
 
     <div class="ai-fate-inputrow">

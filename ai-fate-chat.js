@@ -40,7 +40,8 @@
     maximized: false,
     busy: false,
     messages: [],          // { role: "user" | "assistant", content: string }
-    bubble: { x: null, y: null }
+    bubble: { x: null, y: null },
+    selectedSavedId: null  // 选中哪份已保存八字（为空则用置顶/第一份）
   };
 
   /* ------------------------------------------------------------------ */
@@ -61,6 +62,117 @@
     }
     if (!ctx || !ctx.pillars) return null;
     return ctx;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 已保存的八字：读取页面「常用八字记录」，支持切换命主                  */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * 页面把常用八字存在 localStorage：
+   *   未登录代码时   -> "baziBasicRecords"
+   *   填了 6 位代码时 -> "baziBasicRecords-code-<code>"
+   * 每条记录可能是 { state: {...} } 或直接就是 state 本身。
+   */
+  function savedRecordsKey() {
+    var code = "";
+    try {
+      code = localStorage.getItem("baziActiveRecordCode") || "";
+    } catch (_) {
+      code = "";
+    }
+    return /^\d{6}$/.test(code) ? "baziBasicRecords-code-" + code : "baziBasicRecords";
+  }
+
+  /** 读取已保存的八字档案（只要出生参数，不含排盘结果）。 */
+  function readSavedCharts() {
+    var raw = null;
+    var keys = [];
+    try {
+      keys.push(savedRecordsKey());
+      // 同时兜底读取未加代码后缀的旧数据，避免登录代码后旧档案"消失"
+      keys.push("baziBasicRecords");
+    } catch (_) {
+      return [];
+    }
+
+    var merged = [];
+    var seen = {};
+    for (var k = 0; k < keys.length; k++) {
+      raw = null;
+      try {
+        raw = JSON.parse(localStorage.getItem(keys[k]) || "[]");
+      } catch (_) {
+        raw = null;
+      }
+      if (!Array.isArray(raw)) continue;
+      for (var i = 0; i < raw.length; i++) {
+        var rec = raw[i];
+        if (!rec || typeof rec !== "object") continue;
+        // 记录可能包在 state 字段里
+        var st = (rec.state && typeof rec.state === "object" && !Array.isArray(rec.state))
+          ? rec.state
+          : rec;
+        if (!st || !st.birthDate || !st.birthTime) continue;
+        var sig = [st.name || "", st.birthDate, st.birthTime, st.gender || "", st.city || ""].join("|");
+        if (seen[sig]) continue;
+        seen[sig] = true;
+        merged.push({
+          id: rec._id || rec.id || sig,
+          name: st.name || "命主",
+          birthDate: st.birthDate,
+          birthTime: st.birthTime,
+          gender: st.gender || "",
+          city: st.city || "",
+          calendar: st.calendar || "solar",
+          timeStandard: st.timeStandard || "",
+          _pinned: !!rec._pinned,
+          state: st
+        });
+      }
+    }
+    // 置顶的排前面
+    merged.sort(function (a, b) {
+      return Number(b._pinned) - Number(a._pinned);
+    });
+    return merged;
+  }
+
+  /** 把一份已保存档案压成纯文本，供没有实时排盘时使用。 */
+  function savedChartSummary(rec) {
+    if (!rec) return "";
+    var st = rec.state || {};
+    var parts = [];
+    var who = ["姓名/称呼：" + rec.name];
+    if (st.gender) who.push("性别：" + st.gender);
+    who.push("出生日期：" + rec.birthDate);
+    who.push("出生时间：" + rec.birthTime);
+    if (st.city) who.push("出生地：" + st.city);
+    if (st.calendar === "solar") who.push("历法：公历");
+    else if (st.calendar) who.push("历法：农历已转公历");
+    if (st.timeStandard === "trueSolar") who.push("时辰：真太阳时");
+    parts.push(who.join("；"));
+    if (rec._pinned) parts.push("（此档案已被命主设为常用）");
+    return parts.join("\n");
+  }
+
+  /** 当前用于对话的命盘：优先实时排盘结果，否则用选中的已保存档案。 */
+  function activeChartContext() {
+    var live = readChart();
+    if (live) return { kind: "live", ctx: live };
+
+    var saved = readSavedCharts();
+    if (!saved.length) return { kind: "none" };
+
+    var chosen = null;
+    var forcedId = state.selectedSavedId;
+    if (forcedId) {
+      for (var i = 0; i < saved.length; i++) {
+        if (String(saved[i].id) === String(forcedId)) { chosen = saved[i]; break; }
+      }
+    }
+    if (!chosen) chosen = saved[0];
+    return { kind: "saved", record: chosen, all: saved };
   }
 
   function pillarText(p) {
@@ -194,18 +306,55 @@
 
   function updateSubject() {
     if (!els.subject) return;
-    var ctx = readChart();
-    if (!ctx) {
-      els.subject.textContent = "尚未排盘，先说说你想问什么";
+    var active = activeChartContext();
+
+    if (active.kind === "live") {
+      var ctx = active.ctx;
+      var st = ctx.state || {};
+      var day = pillarText(ctx.pillars[2]);
+      var bits = [];
+      if (st.name) bits.push(st.name);
+      if (day) bits.push(day + "日");
+      if (ctx.dayElement) bits.push(ctx.dayElement + "日主");
+      els.subject.textContent = bits.length ? ("当前命盘：" + bits.join(" · ")) : "已读取当前命盘";
+      syncSubjectBar();
       return;
     }
-    var st = ctx.state || {};
-    var day = pillarText(ctx.pillars[2]);
-    var bits = [];
-    if (st.name) bits.push(st.name);
-    if (day) bits.push(day + "日");
-    if (ctx.dayElement) bits.push(ctx.dayElement + "日主");
-    els.subject.textContent = bits.length ? ("已读取命盘：" + bits.join(" · ")) : "已读取命盘";
+
+    if (active.kind === "saved") {
+      var rec = active.record;
+      els.subject.textContent = "已读档案：" + rec.name + " · " + rec.birthDate + " " + rec.birthTime;
+      syncSubjectBar();
+      return;
+    }
+
+    els.subject.textContent = "尚未排盘，先说说你想问什么";
+    syncSubjectBar();
+  }
+
+  /** 同步"命主"下拉框：多份档案才显示，并保持选中项。 */
+  function syncSubjectBar() {
+    if (!els.subjectBar || !els.subjectSelect) return;
+    var saved = readSavedCharts();
+    var live = readChart();
+
+    // 已有实时排盘时，命盘就是当前那份，下拉框没有意义
+    if (live || saved.length < 2) {
+      els.subjectBar.hidden = true;
+      return;
+    }
+
+    els.subjectBar.hidden = false;
+    var wanted = state.selectedSavedId || (saved[0] && saved[0].id);
+    els.subjectSelect.replaceChildren();
+    saved.forEach(function (rec) {
+      var opt = document.createElement("option");
+      opt.value = String(rec.id);
+      opt.textContent = (rec._pinned ? "★ " : "") + rec.name + "  " + rec.birthDate + " " + rec.birthTime;
+      if (String(rec.id) === String(wanted)) opt.selected = true;
+      els.subjectSelect.appendChild(opt);
+    });
+    if (!state.selectedSavedId) state.selectedSavedId = saved[0].id;
   }
 
   /* ------------------------------------------------------------------ */
@@ -236,24 +385,91 @@
   }
 
   function greet() {
-    var ctx = readChart();
-    if (ctx) {
-      var st = ctx.state || {};
-      var day = pillarText(ctx.pillars[2]);
+    var active = activeChartContext();
+
+    if (active.kind === "live") {
+      var st = active.ctx.state || {};
+      var day = pillarText(active.ctx.pillars[2]);
+      var four = active.ctx.pillars.map(pillarText).filter(Boolean).join(" ");
       var hello = [];
       if (st.name) hello.push(st.name);
-      hello.push("我已经读到你" + (day ? " " + day + "日" : "") + "的命盘");
-      addMessage("assistant", hello.join("") + "。想看哪方面的运势？可以直接问，或者点下面的快捷问题。");
-    } else {
-      addMessage("assistant", "你好，我是 AI 运势助手。请先在页面里填入出生资料并生成八字命盘，我就能结合你的命盘具体分析；也可以先直接问我命理上的问题。");
+      hello.push("我已经读到你当前排好的命盘");
+      var detail = [];
+      if (day) detail.push(day + "日");
+      if (four) detail.push("四柱 " + four);
+      addMessage(
+        "assistant",
+        hello.join("") + (detail.length ? "（" + detail.join("，") + "）" : "") +
+        "。想看哪方面的运势？可以直接问，或者点下面的快捷问题。"
+      );
+      return;
     }
+
+    if (active.kind === "saved") {
+      var rec = active.record;
+      var extra = active.all.length > 1 ? "（你一共保存了 " + active.all.length + " 份八字档案，可以在上方切换命主）" : "";
+      addMessage(
+        "assistant",
+        "我已经读取你保存的八字档案：" + rec.name + "（" + rec.birthDate + " " + rec.birthTime + "）" + extra +
+        "。不过页面上还没有生成排盘结果，如果你要更细的五行、十神、大运分析，建议先点开这份档案生成一次报告。\n\n" +
+        "现在想先问什么？"
+      );
+      return;
+    }
+
+    addMessage(
+      "assistant",
+      "你好，我是 AI 运势助手。\n\n" +
+      "我还不知道你是谁 —— 你可以：\n" +
+      "1. 在页面填入出生资料生成八字报告，我会自动读取；\n" +
+      "2. 或者把八字保存成「常用八字记录」，之后随时可以聊。\n\n" +
+      "也可以先问我这个网站怎么用，或者直接问命理上的问题。"
+    );
   }
 
   /* ------------------------------------------------------------------ */
   /* 请求后端代理                                                        */
   /* ------------------------------------------------------------------ */
 
-  function buildSystemPrompt(summary) {
+  /**
+   * 站点本身的信息，供模型在涉及"这个网站怎么用"时回答。
+   * 全部是页面上公开可见的事实，不包含任何密钥或隐私数据。
+   */
+  var SITE_INFO = {
+    name: "My Fate 八字运势测算",
+    url: "https://myfate.nz/",
+    language: "简体中文，支持中英切换",
+    modules: [
+      "八字算命：填入出生资料后生成四柱排盘、格局、命理解读、五行分布、运势时间线、专项日期",
+      "数字/手机号算命：按号码后四位五行旺衰给出评分与实用预测",
+      "奇门遁甲：时家转盘、拆补、宫位解释、失物方位与应期",
+      "常用八字记录：可保存多份生日档案，置顶、编辑、删除，随时切换命主"
+    ],
+    features: [
+      "支持公历/农历、真太阳时校正",
+      "内置 2026 丙午年大事件预测专栏",
+      "结果可生成分享链接",
+      "纯本地计算，排盘不依赖网络"
+    ],
+    notes: [
+      "网站由 Henry 开发，免费使用",
+      "若需要针对性的化解方法，页面上提供了联系 Henry 的二维码",
+      "结果依传统命理推演，仅供参考，不构成医疗、法律、投资或人生决策建议"
+    ]
+  };
+
+  function siteInfoText() {
+    var lines = [];
+    lines.push("名称：" + SITE_INFO.name);
+    lines.push("网址：" + SITE_INFO.url);
+    lines.push("语言：" + SITE_INFO.language);
+    lines.push("功能模块：" + SITE_INFO.modules.join("；"));
+    lines.push("站点特点：" + SITE_INFO.features.join("；"));
+    lines.push("其他说明：" + SITE_INFO.notes.join("；"));
+    return lines.join("\n");
+  }
+
+  function buildSystemPrompt(summary, sourceLabel) {
     var lines = [
       "你是一位精通中国传统命理（八字、五行、十神、大运流年）的助手，用简体中文回答。",
       "要求：",
@@ -261,16 +477,22 @@
       "2. 不要泛泛而谈的套话，不要输出通用模板。没有依据的地方就直说信息不足。",
       "3. 语言平实、口语化，控制在 300 字以内，除非用户明确要求详细展开。",
       "4. 不做医疗、法律、投资的确定性承诺；涉及健康或重大决策时提醒仅供参考。",
-      "5. 用户可能会追问细节，保持前后判断一致。"
+      "5. 用户可能会追问细节，保持前后判断一致。",
+      "6. 用户问到本站功能、怎么用、支持什么时，依据下面的【站点信息】回答，不要编造不存在的功能。"
     ];
     if (summary) {
       lines.push("");
       lines.push("【命主命盘】");
       lines.push(summary);
+      if (sourceLabel) lines.push("（命盘来源：" + sourceLabel + "）");
     } else {
       lines.push("");
-      lines.push("【命主命盘】用户尚未生成命盘，无法获取四柱信息。请先说明这一点，再回答用户能回答的部分。");
+      lines.push("【命主命盘】目前没有读取到任何命盘：用户既没有在页面生成命盘，也没有保存过八字档案。");
+      lines.push("请先说明这一点，并提示用户可以在左侧填入出生资料生成报告，或保存为常用八字后再来提问。");
     }
+    lines.push("");
+    lines.push("【站点信息】");
+    lines.push(siteInfoText());
     return lines.join("\n");
   }
 
@@ -292,7 +514,19 @@
   function requestReply() {
     // 每次请求前重新合并一次配置，避免配置脚本晚于本脚本执行时读不到地址
     mergeConfig();
-    var summary = CONFIG.sendChart ? chartSummary(readChart()) : "";
+    // 命盘来源优先级：实时排盘结果 > 选中的已保存八字 > 置顶的已保存八字
+    var active = activeChartContext();
+    var summary = "";
+    var sourceLabel = "";
+    if (CONFIG.sendChart) {
+      if (active.kind === "live") {
+        summary = chartSummary(active.ctx);
+        sourceLabel = "页面当前排盘结果（实时计算）";
+      } else if (active.kind === "saved") {
+        summary = savedChartSummary(active.record);
+        sourceLabel = "用户保存的常用八字档案「" + active.record.name + "」";
+      }
+    }
     var history = state.messages.slice(-12).map(function (m) {
       return { role: m.role, content: m.content };
     });
@@ -318,9 +552,10 @@
       method: "POST",
       headers: headers,
       body: JSON.stringify({
-        system: buildSystemPrompt(summary),
+        system: buildSystemPrompt(summary, sourceLabel),
         messages: history,
-        chart: summary
+        chart: summary,
+        site: siteInfoText()
       })
     }).then(function (res) {
       return res.text().then(function (text) {
@@ -501,6 +736,8 @@
     els.send = document.getElementById("aiFateSend");
     els.chips = document.getElementById("aiFateChips");
     els.subject = document.getElementById("aiFateSubject");
+    els.subjectBar = document.getElementById("aiFateSubjectBar");
+    els.subjectSelect = document.getElementById("aiFateSubjectSelect");
     els.close = document.getElementById("aiFateClose");
     els.clear = document.getElementById("aiFateClear");
     els.max = document.getElementById("aiFateMax");
@@ -526,6 +763,26 @@
       if (e.key === "Escape" && state.open) closePanel();
     });
 
+    // 切换命主：记住选择，并重置对话，避免旧命主的讨论串到新命主身上
+    if (els.subjectSelect) {
+      els.subjectSelect.addEventListener("change", function () {
+        state.selectedSavedId = els.subjectSelect.value;
+        try {
+          localStorage.setItem(CONFIG.storageKey + ".subject", String(state.selectedSavedId));
+        } catch (_) { /* 隐私模式下忽略 */ }
+        updateSubject();
+        clearThread();
+      });
+    }
+
+    // 恢复上次选择的命主
+    try {
+      var remembered = localStorage.getItem(CONFIG.storageKey + ".subject");
+      if (remembered) state.selectedSavedId = remembered;
+    } catch (_) { /* 忽略 */ }
+
+    updateSubject();
+
     // 页面每次重新排盘后，刷新标题里的命盘摘要
     var lastSignature = null;
     setInterval(function () {
@@ -547,9 +804,24 @@
 
   // 暴露给页面或调试用
   window.AIFateChat = {
-    open: function () { if (!state.open) openPanel(); },
+    open: function () {
+      if (!state.open) openPanel();
+      // 已经打开时也刷新一次命盘来源，避免页面排盘后状态没跟上
+      else updateSubject();
+    },
     close: closePanel,
-    chartSummary: function () { return chartSummary(readChart()); },
+    chartSummary: function () {
+      var active = activeChartContext();
+      if (active.kind === "live") return chartSummary(active.ctx);
+      if (active.kind === "saved") return savedChartSummary(active.record);
+      return "";
+    },
+    savedCharts: readSavedCharts,
+    selectSaved: function (id) {
+      state.selectedSavedId = id;
+      updateSubject();
+      clearThread();
+    },
     // 用 getter 返回当前配置，避免 mergeConfig 替换对象后这里仍指向旧引用
     get config() { return CONFIG; }
   };
