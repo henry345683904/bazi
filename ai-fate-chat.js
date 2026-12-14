@@ -309,6 +309,387 @@
     return [p.stem, p.branch].filter(Boolean).join("") || "";
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 流月细查 + 十神事件映射                                             */
+  /* ------------------------------------------------------------------ */
+
+  function pad2(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  function dateText(d) {
+    if (!d) return "";
+    try {
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    } catch (_) {
+      return "";
+    }
+  }
+
+  /**
+   * 找到当前所处的大运。页面用 startYear/endYear 标记区间。
+   */
+  function currentLuck(ctx) {
+    if (!ctx || !Array.isArray(ctx.lucks) || !ctx.lucks.length) return null;
+    var nowYear = new Date().getFullYear();
+    for (var i = 0; i < ctx.lucks.length; i++) {
+      var l = ctx.lucks[i];
+      var from = Number(l.startYear || l.fromYear || l.start || 0);
+      var to = Number(l.endYear || l.toYear || l.end || 0);
+      if (from && to && nowYear >= from && nowYear <= to) return l;
+    }
+    return ctx.lucks[0];
+  }
+
+  /**
+   * 当前流年在大运里的位置，以及它对应的十神。
+   */
+  function currentYearInfo(ctx) {
+    var now = new Date();
+    var yearPillarObj = null;
+    try {
+      if (typeof yearPillar === "function") yearPillarObj = yearPillar(now);
+    } catch (_) { yearPillarObj = null; }
+    if (!yearPillarObj) return null;
+    var dayStem = ctx.pillars[2].stem;
+    var god = "";
+    try {
+      if (typeof tenGod === "function") god = tenGod(dayStem, yearPillarObj.stem);
+    } catch (_) { god = ""; }
+    return {
+      year: now.getFullYear(),
+      pillar: yearPillarObj,
+      stemGod: god
+    };
+  }
+
+  /**
+   * 流月细查：把当年 12 个流月逐一列出，每个都带上十神与具体事件。
+   * 复用页面已有的 buildFlowMonths 与 flowPeriodEvent，结果与页面一致。
+   */
+  function buildMonthlyDetail(ctx) {
+    if (!ctx) return "";
+    try {
+      if (typeof buildFlowMonths !== "function") return "";
+      var yi = currentYearInfo(ctx);
+      if (!yi) return "";
+
+      var yearItem = { year: yi.year, pillar: yi.pillar };
+      var months = buildFlowMonths(yearItem, ctx);
+      if (!Array.isArray(months) || !months.length) return "";
+
+      var luck = currentLuck(ctx);
+      var dayStem = ctx.pillars[2].stem;
+      var lines = [];
+      lines.push("当年流年：" + (yi.pillar.text || ""));
+      if (yi.stemGod) lines.push("流年天干十神：" + yi.stemGod);
+      if (luck) {
+        var luckPillar = pillarText(luck);
+        if (luckPillar) {
+          var range = (luck.startYear && luck.endYear) ? "（" + luck.startYear + "-" + luck.endYear + "）" : "";
+          lines.push("所在大运：" + luckPillar + range);
+        }
+      }
+      lines.push("");
+      lines.push("下面 12 个流月各自对应的干支、十神与具体事件（来自本站排盘算法）：");
+
+      var now = new Date();
+      for (var i = 0; i < months.length; i++) {
+        var m = months[i];
+        var label = (m.label || (m.month + "月")) + " " + (m.pillar ? m.pillar.text : "");
+        var god = "";
+        try {
+          if (typeof tenGod === "function" && m.pillar) god = tenGod(dayStem, m.pillar.stem);
+        } catch (_) { god = ""; }
+
+        // 是否当前月
+        var isNow = false;
+        if (m.startDate && m.endDate) {
+          var s = new Date(m.startDate); var e = new Date(m.endDate);
+          if (now >= s && now < e) isNow = true;
+        }
+        var span = (m.startDate ? dateText(m.startDate) : "") + (m.endDate ? "~" + dateText(m.endDate) : "");
+
+        var eventText = "";
+        try {
+          if (typeof flowPeriodEvent === "function") {
+            var ev = flowPeriodEvent(ctx, { periodKey: "month", pillar: m.pillar, stemGod: god, date: m.startDate || now });
+            if (ev) {
+              var segs = [];
+              if (ev.main) segs.push("要点：" + ev.main);
+              if (ev.risk) segs.push("留意：" + ev.risk);
+              if (ev.money) segs.push("财务：" + ev.money);
+              if (ev.people) segs.push("人事：" + ev.people);
+              eventText = segs.join(" ");
+            }
+          }
+        } catch (_) { eventText = ""; }
+
+        var head = "- " + label + (span ? " [" + span + "]" : "") + (god ? " 十神:" + god : "") + (isNow ? " ★当前月" : "");
+        lines.push(head);
+        if (eventText) lines.push("  " + eventText);
+      }
+      return lines.join("\n");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  /**
+   * 十神与具体事件的映射说明：把十神分布里占比靠前的几个神，
+   * 各自对应到页面算法给出的事件倾向。
+   */
+  function buildTenGodMap(ctx) {
+    if (!ctx) return "";
+    try {
+      if (typeof tenGodScenario !== "function") return "";
+      var scores = Array.isArray(ctx.tenGodScores) ? ctx.tenGodScores.slice() : [];
+      if (!scores.length) return "";
+      scores = scores.filter(function (g) { return g && g.percent >= 3; });
+      scores.sort(function (a, b) { return b.percent - a.percent; });
+      if (!scores.length) return "";
+
+      var lines = ["十神对应的事件倾向（依本盘占比排序）："];
+      for (var i = 0; i < scores.length && i < 5; i++) {
+        var g = scores[i];
+        var text = "";
+        try {
+          text = tenGodScenario(g.name, { strength: ctx.strength });
+        } catch (_) { text = ""; }
+        if (!text) continue;
+        lines.push("- " + g.name + " " + Math.round(g.percent) + "%：" + String(text).replace(/\s+/g, " ").slice(0, 160));
+      }
+      return lines.length > 1 ? lines.join("\n") : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 按提问意图决定补充哪些细查内容                                      */
+  /* ------------------------------------------------------------------ */
+
+  /** 取最新的用户提问，用来判断他想问什么。 */
+  function latestUserText() {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i] && state.messages[i].role === "user") {
+        return String(state.messages[i].content || "");
+      }
+    }
+    return "";
+  }
+
+  var MONTH_WORD = /每?月|流月|哪个月|哪月|这个月|本月|下个月|几月|月份|按月|逐月|month/i;
+  var TEN_GOD_WORD = /十神|比肩|劫财|食神|伤官|正财|偏财|正官|七杀|正印|偏印|财星|官星|印星|比劫/;
+
+  /**
+   * 把按需的细查内容接到摘要后面。
+   * 只在用户的问题确实涉及相关话题时才追加，控制上下文长度。
+   */
+  function appendIntentDetails(summary, ctx) {
+    if (!ctx) return summary;
+    var q = latestUserText();
+    if (!q) return summary;
+    var extra = [];
+
+    if (MONTH_WORD.test(q)) {
+      var monthly = buildMonthlyDetail(ctx);
+      if (monthly) {
+        extra.push("");
+        extra.push("【流月细查】");
+        extra.push(monthly);
+      }
+    }
+
+    if (TEN_GOD_WORD.test(q)) {
+      var map = buildTenGodMap(ctx);
+      if (map) {
+        extra.push("");
+        extra.push("【十神与事件倾向】");
+        extra.push(map);
+      }
+    }
+
+    if (!extra.length) return summary;
+    return summary + "\n" + extra.join("\n");
+  }
+
+  /**
+   * 奇门与数字模块的上下文：这两块与八字相互独立，
+   * 所以单独组装，只在用户问题涉及它们时才带上。
+   */
+  function buildModuleContext() {
+    var q = latestUserText();
+    if (!q) return "";
+    var blocks = [];
+
+    if (QIMEN_WORD.test(q)) {
+      var qc = readQimenChart();
+      if (qc) {
+        var qt = qimenSummary(qc);
+        if (qt) {
+          blocks.push("");
+          blocks.push("【奇门遁甲当前起局】");
+          blocks.push(qt);
+        }
+      } else {
+        blocks.push("");
+        blocks.push("【奇门遁甲当前起局】用户还没有在「奇门遁甲」里起局，暂无奇门盘可分析。可提示他去该模块点「起局」。");
+      }
+    }
+
+    if (PHONE_WORD.test(q)) {
+      var pi = readPhoneInsight();
+      if (pi) {
+        blocks.push("");
+        blocks.push("【数字/手机号分析】");
+        blocks.push(pi);
+      } else {
+        blocks.push("");
+        blocks.push("【数字/手机号分析】用户在「数字/手机号算命」里还没有输入号码，暂无数据。可提示他先填入号码。");
+      }
+    }
+
+    return blocks.join("\n");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 奇门遁甲：读取页面当前起局结果                                      */
+  /* ------------------------------------------------------------------ */
+
+  var QIMEN_WORD = /奇门|起局|遁甲|宫位|八门|九星|八神|失物|找寻|丢失|丢东西/;
+
+  function readQimenChart() {
+    try {
+      if (typeof currentQimenChart !== "undefined" && currentQimenChart) return currentQimenChart;
+    } catch (_) { /* 忽略 */ }
+    return null;
+  }
+
+  /** 把当前奇门局压成模型可读的文本。 */
+  function qimenSummary(chart) {
+    if (!chart) return "";
+    var lines = [];
+    try {
+      lines.push("起局时间：" + (chart.timeText || "") );
+      if (chart.dun) {
+        var yuanName = chart.yuan && (chart.yuan.label || chart.yuan.name) ? " · " + (chart.yuan.label || chart.yuan.name) : "";
+        lines.push("局式：" + chart.dun + (chart.ju != null ? chart.ju + "局" : "") + yuanName + (chart.termName ? " · 节气" + chart.termName : ""));
+      }
+      if (chart.pillars) {
+        var four = ["year", "month", "day", "hour"]
+          .map(function (k) { return chart.pillars[k] && chart.pillars[k].text; })
+          .filter(Boolean).join(" ");
+        if (four) lines.push("四柱：" + four);
+      }
+      if (chart.roleAnalysis && Array.isArray(chart.roleAnalysis.daily) && chart.roleAnalysis.daily.length) {
+        lines.push("此刻总断：");
+        chart.roleAnalysis.daily.slice(0, 4).forEach(function (t) { lines.push("- " + String(t)); });
+      }
+      if (chart.dayRole || chart.hourRole) {
+        if (chart.dayRole && chart.dayRole.cell && chart.dayRole.cell.info) {
+          lines.push("日干（求测者）落宫：" + chart.dayRole.cell.info.name);
+        }
+        if (chart.hourRole && chart.hourRole.cell && chart.hourRole.cell.info) {
+          lines.push("时干（所问之事）落宫：" + chart.hourRole.cell.info.name);
+        }
+      }
+      if (Array.isArray(chart.cells) && chart.cells.length) {
+        lines.push("九宫要点：");
+        chart.cells.forEach(function (c) {
+          if (!c || !c.info) return;
+          var bits = [];
+          if (c.door && c.door.name) bits.push("门=" + c.door.name);
+          if (c.star && c.star.name) bits.push("星=" + c.star.name);
+          if (c.god && c.god.name) bits.push("神=" + c.god.name);
+          if (c.skyStem || c.earthStem) bits.push("干=" + (c.skyStem || "") + "/" + (c.earthStem || ""));
+          if (c.cardPrediction) bits.push("断=" + String(c.cardPrediction).slice(0, 60));
+          lines.push("- " + c.info.name + "：" + bits.join("；"));
+        });
+      }
+    } catch (_) { /* 忽略 */ }
+    return lines.join("\n");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 数字 / 手机号：复用页面算法                                         */
+  /* ------------------------------------------------------------------ */
+
+  var PHONE_WORD = /手机号|手机|号码|数字|尾数|后四位|靓号|号段/;
+
+  /**
+   * 读取页面表单里已输入的数字/手机号，并按页面算法算出核心结论。
+   * 不触发渲染，只取数据。
+   */
+  function readPhoneInsight() {
+    try {
+      var input = document.getElementById("phoneNumber");
+      if (!input) return "";
+      var raw = input.value || "";
+      var digits = raw.replace(/\D/g, "").split("").filter(Boolean);
+      if (!digits.length) return "";
+
+      var ownerInput = document.getElementById("phoneOwner");
+      var owner = ownerInput && ownerInput.value ? ownerInput.value.trim() : "号码";
+      var focusInput = document.getElementById("phoneFocus");
+      var focus = focusInput && focusInput.value ? focusInput.value : "overall";
+
+      if (typeof phonePrimaryDigits !== "function" || typeof phoneStrengthProfile !== "function") return "";
+      var primaryDigits = phonePrimaryDigits(digits);
+      var profile = phoneStrengthProfile(primaryDigits);
+      var cells = typeof phoneCells === "function" ? phoneCells(primaryDigits, profile) : [];
+      var controlSignals = typeof phoneControlSignals === "function" ? phoneControlSignals(cells) : [];
+      var branchSignals = typeof phoneBranchSignals === "function" ? phoneBranchSignals(cells) : [];
+      var yearSignals = typeof phoneYearSignals === "function" ? phoneYearSignals(cells, profile) : [];
+      var voidSignals = typeof phoneVoidSignals === "function" ? phoneVoidSignals(cells) : [];
+      var patternSignals = [];
+      if (typeof phonePatternSignals === "function") patternSignals = patternSignals.concat(phonePatternSignals(cells, profile) || []);
+      if (typeof phoneFlowSignals === "function") patternSignals = patternSignals.concat(phoneFlowSignals(cells) || []);
+      if (typeof phoneRelationshipSignals === "function") patternSignals = patternSignals.concat(phoneRelationshipSignals(cells) || []);
+      if (typeof phonePropertySignals === "function") patternSignals = patternSignals.concat(phonePropertySignals(cells, profile) || []);
+
+      var lines = [];
+      lines.push("号码：" + raw + "（" + digits.length + " 位）");
+      lines.push("使用者：" + owner);
+      lines.push("后四位主看：" + primaryDigits.join(""));
+      if (profile) {
+        if (profile.strongest) lines.push("最旺五行：" + profile.strongest + (profile.weakest ? "；最弱：" + profile.weakest : ""));
+        if (profile.counts) {
+          var cs = Object.keys(profile.counts).map(function (k) { return k + profile.counts[k]; }).join(" ");
+          if (cs) lines.push("五行个数：" + cs);
+        }
+        if (profile.statuses) {
+          var st = Object.keys(profile.statuses).map(function (k) { return k + profile.statuses[k]; }).join(" ");
+          if (st) lines.push("旺衰：" + st);
+        }
+      }
+      if (typeof phoneScore === "function") {
+        var score = phoneScore(profile, cells, controlSignals, branchSignals, patternSignals);
+        if (score != null) lines.push("综合评分：" + score + " 分");
+      }
+      if (cells && cells.length) {
+        lines.push("后四位逐位：");
+        cells.forEach(function (cell) {
+          if (!cell) return;
+          var t = "- " + (cell.position && cell.position.name ? cell.position.name : "") + "：" + cell.digit + cell.branch + cell.element +
+            (cell.status ? "（" + cell.status + "）" : "");
+          if (cell.position && cell.position.use) t += " 用途=" + cell.position.use;
+          lines.push(t);
+        });
+      }
+      var all = controlSignals.concat(branchSignals, yearSignals, voidSignals, patternSignals).filter(Boolean);
+      var uniq = [];
+      all.forEach(function (t) { var s = String(t); if (s && uniq.indexOf(s) < 0) uniq.push(s); });
+      if (uniq.length) {
+        lines.push("主要信号：");
+        uniq.slice(0, 8).forEach(function (t) { lines.push("- " + t); });
+      }
+      return lines.join("\n");
+    } catch (_) {
+      return "";
+    }
+  }
+
   /** 把命盘压缩成一段模型可读的纯文本摘要。只放客观信息，不放推断。 */
   function chartSummary(ctx) {
     if (!ctx) return "";
@@ -692,6 +1073,9 @@
     mergeConfig();
     // 命盘来源优先级：实时排盘结果 > 选中的已保存八字 > 置顶的已保存八字
     var active = activeChartContext();
+    var ctxForExtra = active.kind === "live"
+      ? active.ctx
+      : (active.kind === "saved" ? computeChartForState(active.record.state || {}) : null);
     var summary = "";
     var sourceLabel = "";
     if (CONFIG.sendChart) {
@@ -703,6 +1087,10 @@
         sourceLabel = "用户保存的常用八字档案「" + active.record.name + "」";
       }
     }
+    // 按问题意图追加细查内容：只追加被问到的部分，避免无谓的 token 消耗
+    summary = appendIntentDetails(summary, ctxForExtra);
+    // 奇门 / 数字模块是独立数据源，单独传，避免与八字命盘混在一起
+    var moduleContext = buildModuleContext();
     var history = state.messages.slice(-12).map(function (m) {
       return { role: m.role, content: m.content };
     });
@@ -731,6 +1119,7 @@
         system: buildSystemPrompt(summary, sourceLabel),
         messages: history,
         chart: summary,
+        extra: moduleContext,
         site: siteInfoText()
       })
     }).then(function (res) {

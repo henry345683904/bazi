@@ -63,6 +63,7 @@ const MAX_MESSAGES = 16; // 最多保留的历史条数
 const MAX_MESSAGE_CHARS = 2000; // 单条消息上限
 const MAX_CHART_CHARS = 4000; // 命盘摘要上限
 const MAX_SITE_CHARS = 2000; // 站点信息上限
+const MAX_EXTRA_CHARS = 8000; // 奇门/数字等补充模块数据上限
 const UPSTREAM_TIMEOUT_MS = 45000;
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -83,6 +84,10 @@ const SYSTEM_PROMPT = [
   "   如果命盘里没有写四柱，就绝对不要自己推算或猜测任何干支，也不要用「你的盘是……」这样的句式编造排盘结果。",
   "   缺少信息时，直接说明缺什么，并请用户在网站上生成一次排盘报告，以获得准确的四柱与大运。",
   "   编造命盘会误导用户，属于严重错误。",
+  "7. 除八字外，本站还有「奇门遁甲」与「数字/手机号」两个模块：",
+  "   如果【其他已采集到的模块数据】里提供了这些数据，就据此分析；如果里面说用户尚未生成，就请用户先去对应模块操作，不要凭空编造。",
+  "8. 用户问到流月细查或十神时，命盘里会附上逐月干支、十神与事件倾向，以及各十神对应的事件说明，请据此作答并点明依据。",
+  "9. 用户问到本站功能、怎么用、支持什么时，依据【站点信息】回答，不要编造不存在的功能。",
 ].join("\n");
 
 /** 允许的来源白名单。 */
@@ -154,7 +159,12 @@ function sanitizeMessages(raw: unknown): ChatMessage[] {
   return trimmed;
 }
 
-function buildUpstreamMessages(chartText: string, siteText: string, messages: ChatMessage[]) {
+function buildUpstreamMessages(
+  chartText: string,
+  siteText: string,
+  extraText: string,
+  messages: ChatMessage[],
+) {
   const system = [SYSTEM_PROMPT];
   if (chartText) {
     system.push("", "【命主命盘】", chartText);
@@ -164,6 +174,9 @@ function buildUpstreamMessages(chartText: string, siteText: string, messages: Ch
       "【命主命盘】目前没有读取到任何命盘：用户既没有在页面生成命盘，也没有保存过八字档案。",
       "请先说明这一点，并提示用户可以在左侧填入出生资料生成报告，或保存为常用八字后再来提问。",
     );
+  }
+  if (extraText) {
+    system.push("", "【其他已采集到的模块数据】", extraText);
   }
   if (siteText) {
     system.push("", "【站点信息】", siteText);
@@ -233,9 +246,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
   let siteText = typeof payload.site === "string" ? payload.site.trim() : "";
   if (siteText.length > MAX_SITE_CHARS) siteText = siteText.slice(0, MAX_SITE_CHARS);
 
+  // 奇门/数字等补充模块，同样限制长度
+  let extraText = typeof payload.extra === "string" ? payload.extra.trim() : "";
+  if (extraText.length > MAX_EXTRA_CHARS) extraText = extraText.slice(0, MAX_EXTRA_CHARS);
+
   const body = {
     model: modelName(),
-    messages: buildUpstreamMessages(chartText, siteText, messages),
+    messages: buildUpstreamMessages(chartText, siteText, extraText, messages),
     temperature: 0.8,
     max_tokens: 900,
     stream: false,
