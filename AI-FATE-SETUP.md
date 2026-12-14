@@ -41,10 +41,28 @@ npx supabase projects list
 
 ### 3. 配置模型密钥
 
+> **本项目使用第三方中转**（`https://yuanyuaicloud.cn/v1`）。
+> 若换成官方或其他中转，改环境变量即可，不用改代码。
+
+
 在 Supabase Dashboard → **Project Settings → Edge Functions → Secrets** 添加：
 
 ```
-DEEPSEEK_API_KEY = sk-你的真实密钥
+DEEPSEEK_API_KEY       = sk-你的真实密钥（官方或第三方中转的都可以）
+AI_UPSTREAM_BASE_URL   = https://yuanyuaicloud.cn/v1
+AI_MODEL               = deepseek-v4-pro-0813
+```
+
+> **本项目实际用的是第三方中转**，所以 `AI_UPSTREAM_BASE_URL` 必须指向中转地址。
+> 若换回 DeepSeek 官方，把它删掉即可，函数会自动回落到 `https://api.deepseek.com/v1`。
+
+也可以用 CLI 一次设置：
+
+```bash
+npx supabase secrets set --project-ref meczmbrjyutbishvtjjl \
+  DEEPSEEK_API_KEY=sk-xxx \
+  AI_UPSTREAM_BASE_URL=https://yuanyuaicloud.cn/v1 \
+  AI_MODEL=deepseek-v4-pro-0813
 ```
 
 可选（默认已放行 `myfate.nz` 与 GitHub Pages 预览域名，一般不用配）：
