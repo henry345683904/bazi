@@ -28,7 +28,9 @@
 //   - 上游超时控制；错误信息脱敏，不回传上游原文和密钥片段
 
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
-const MODEL = "deepseek-chat";
+// 模型名按 DeepSeek 官方最新定名（旧名 deepseek-chat 已废弃）。
+// 想用更便宜的可以换成 deepseek-flash。
+const MODEL = "deepseek-v4-pro-0813";
 
 const MAX_BODY_BYTES = 32 * 1024; // 整个请求体上限
 const MAX_MESSAGES = 16; // 最多保留的历史条数
