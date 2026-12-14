@@ -215,12 +215,29 @@
         calendar: st.calendar || "solar",
         lunarLeap: st.lunarLeap || "normal",
         timeStandard: st.timeStandard || "clock",
-        timezoneOffset: st.timezoneOffset || "",
-        longitude: st.longitude || "",
+        timezoneOffset: st.timezoneOffset != null ? String(st.timezoneOffset) : "",
+        longitude: st.longitude != null ? String(st.longitude) : "",
         daylightSaving: st.daylightSaving || "no",
         dayBoundary: st.dayBoundary || "midnight",
         focus: st.focus || "overall"
       };
+
+      // 关键：如果档案里没存时区/经度，必须像页面 applyState 那样按城市预设补齐，
+      // 否则会落到表单默认值（8 / 116.41），导致时柱、大运与页面显示不一致。
+      if (!state.timezoneOffset || !state.longitude) {
+        var preset = null;
+        try {
+          if (typeof cityPreset === "function" && state.city) preset = cityPreset(state.city);
+        } catch (_) { preset = null; }
+        if (preset) {
+          if (!state.timezoneOffset) state.timezoneOffset = String(preset.timezoneOffset);
+          if (!state.longitude) state.longitude = String(preset.longitude);
+        } else {
+          // 没有城市或无预设时，回落到页面表单的默认值，保持与页面一致
+          if (!state.timezoneOffset) state.timezoneOffset = "8";
+          if (!state.longitude) state.longitude = "116.41";
+        }
+      }
 
       var birthMeta = resolveBirthDate(state);
       if (!birthMeta || !birthMeta.date) return null;
@@ -327,18 +344,73 @@
   }
 
   /**
-   * 找到当前所处的大运。页面用 startYear/endYear 标记区间。
+   * 找到当前所处的大运。
+   * 必须与页面 selectCurrentFlow 的判断完全一致：用 startDate/endDate 精确到日比较，
+   * 不能用年份比较 —— 年比较会在起运日前后错位一整年。
    */
   function currentLuck(ctx) {
     if (!ctx || !Array.isArray(ctx.lucks) || !ctx.lucks.length) return null;
-    var nowYear = new Date().getFullYear();
+    var today = new Date();
+    // 与页面一致：优先用精确日期区间
     for (var i = 0; i < ctx.lucks.length; i++) {
       var l = ctx.lucks[i];
-      var from = Number(l.startYear || l.fromYear || l.start || 0);
-      var to = Number(l.endYear || l.toYear || l.end || 0);
-      if (from && to && nowYear >= from && nowYear <= to) return l;
+      if (l.startDate && l.endDate) {
+        var s = new Date(l.startDate);
+        var e = new Date(l.endDate);
+        if (today >= s && today <= e) return l;
+      }
+    }
+    // 找不到就按页面的兜底逻辑：起运前取第一步，之后取最后一步
+    var first = ctx.lucks[0];
+    if (first && first.startDate) {
+      var firstStart = new Date(first.startDate);
+      if (today < firstStart) return first;
+      return ctx.lucks[ctx.lucks.length - 1];
+    }
+    // 极端兜底：没有日期时再按年份比较
+    var nowYear = today.getFullYear();
+    for (var j = 0; j < ctx.lucks.length; j++) {
+      var luck = ctx.lucks[j];
+      var from = Number(luck.startYear || luck.fromYear || luck.start || 0);
+      var to = Number(luck.endYear || luck.toYear || luck.end || 0);
+      if (from && to && nowYear >= from && nowYear <= to) return luck;
     }
     return ctx.lucks[0];
+  }
+
+  /**
+   * 完整大运列表：把全部九步大运连同起止年份、起止年龄、起运日一并交给模型，
+   * 这样 AI 才能与排盘软件显示的排列完全一致。
+   */
+  function buildLuckList(ctx) {
+    if (!ctx || !Array.isArray(ctx.lucks) || !ctx.lucks.length) return "";
+    var today = new Date();
+    var active = currentLuck(ctx);
+    var lines = [];
+    for (var i = 0; i < ctx.lucks.length; i++) {
+      var l = ctx.lucks[i];
+      if (!l) continue;
+      var text = pillarText(l);
+      if (!text) continue;
+      var bits = [];
+      if (l.startAge != null && l.endAge != null) bits.push(l.startAge + "-" + l.endAge + "岁");
+      if (l.startYear && l.endYear) bits.push(l.startYear + "-" + l.endYear);
+      if (l.startDateText) bits.push("起" + l.startDateText);
+      var line = "- " + text + (bits.length ? "：" + bits.join("、") : "");
+      if (l === active) line += "  ★当前所走";
+      lines.push(line);
+    }
+    if (!lines.length) return "";
+    var header = "";
+    var first = ctx.lucks[0];
+    if (first) {
+      var meta = [];
+      if (first.direction) meta.push("排法：" + first.direction);
+      if (first.boundaryName) meta.push("起运参照节气：" + first.boundaryName);
+      if (first.startAgeText) meta.push("第一步起运：" + first.startAgeText);
+      if (meta.length) header = meta.join("；") + "\n";
+    }
+    return header + lines.join("\n");
   }
 
   /**
@@ -734,25 +806,29 @@
       parts.push("格局：" + (ctx.pattern.label || ctx.pattern.name));
     }
 
-    // 当前所处大运（取与今年对应的一步）
+    // 大运：当前这一步按精确日期判定，并附上完整九步排列，
+    // 只用年份比较会在起运日前后错位，且模型需要完整排列才能与排盘软件对齐。
     if (Array.isArray(ctx.lucks) && ctx.lucks.length) {
-      var nowYear = new Date().getFullYear();
-      var current = null;
-      for (var i = 0; i < ctx.lucks.length; i++) {
-        var l = ctx.lucks[i];
-        var from = Number(l.startYear || l.fromYear || l.start || 0);
-        var to = Number(l.endYear || l.toYear || l.end || 0);
-        if (from && to && nowYear >= from && nowYear <= to) { current = l; break; }
-      }
-      if (!current) current = ctx.lucks[0];
+      var current = currentLuck(ctx);
       if (current) {
         var luckText = pillarText(current) || current.text || "";
         if (luckText) {
-          var range = (current.startYear && current.endYear)
-            ? "（" + current.startYear + "-" + current.endYear + "）"
-            : "";
+          var range = "";
+          if (current.startYear && current.endYear) {
+            range = "（" + current.startYear + "-" + current.endYear + "）";
+          }
+          if (current.startAge != null && current.endAge != null) {
+            range += "（" + current.startAge + "-" + current.endAge + "岁";
+            if (current.startDateText) range += "，起于" + current.startDateText;
+            range += "）";
+          }
           parts.push("当前大运：" + luckText + range);
         }
+      }
+      var luckList = buildLuckList(ctx);
+      if (luckList) {
+        parts.push("大运排列（共" + ctx.lucks.length + "步，与页面排盘结果一致）：");
+        parts.push(luckList);
       }
     }
 
@@ -1035,7 +1111,10 @@
       "3. 语言平实、口语化，控制在 300 字以内，除非用户明确要求详细展开。",
       "4. 不做医疗、法律、投资的确定性承诺；涉及健康或重大决策时提醒仅供参考。",
       "5. 用户可能会追问细节，保持前后判断一致。",
-      "6. 用户问到本站功能、怎么用、支持什么时，依据下面的【站点信息】回答，不要编造不存在的功能。"
+      "6. 用户问到本站功能、怎么用、支持什么时，依据下面的【站点信息】回答，不要编造不存在的功能。",
+      "7. 关于大运，必须严格照抄【命主命盘】里给出的「大运排列」：干支、起止年龄、起止年份、",
+      "   起运日与「★当前所走」的那一步，一个字都不要改，也不要自己重新推算或调整顺序。",
+      "   如果命盘里没有「大运排列」这一节，就说没有提供，不要猜。"
     ];
     if (summary) {
       lines.push("");
