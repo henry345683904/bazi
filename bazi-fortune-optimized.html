@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-ai-flow-3";
+      const version = "20261215-word-colors-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -5795,7 +5795,8 @@
     }
 
     function colorizeGanzhi(scope = document.body) {
-      const pattern = /[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥木火土金水]/g;
+      // Match ordinary words before individual symbols, including in dynamic replies.
+      const pattern = /未婚|[自知克利律舍]己|日子(?![午丑卯酉未水年月时])|[位孩妻儿孙父脖面电脑圈架盒柜袋房桌椅样例本车杯鞋帽筷肚鼻身种尺镜影格句点包箱]子|子[女孙嗣宫弟]|资金|现金|金钱|金额|奖金|薪水|水平|未来|申请|辛苦|上午|下午|中午|[甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥木火土金水]/g;
       const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
           pattern.lastIndex = 0;
@@ -5814,12 +5815,8 @@
         const fragment = document.createDocumentFragment();
         let lastIndex = 0;
         node.nodeValue.replace(pattern, (char, index) => {
+          if (char.length > 1) return char;
           if (index > lastIndex) fragment.append(document.createTextNode(node.nodeValue.slice(lastIndex, index)));
-          if (char === "未" && node.nodeValue.slice(index, index + 2) === "未婚") {
-            fragment.append(document.createTextNode(char));
-            lastIndex = index + char.length;
-            return char;
-          }
           const element = ganzhiElement[char];
           const span = document.createElement("span");
           span.className = `wuxing-char ${elementClasses[element]}`;
@@ -5828,6 +5825,7 @@
           lastIndex = index + char.length;
           return char;
         });
+        if (!lastIndex) return;
         if (lastIndex < node.nodeValue.length) fragment.append(document.createTextNode(node.nodeValue.slice(lastIndex)));
         node.parentNode.replaceChild(fragment, node);
       });
