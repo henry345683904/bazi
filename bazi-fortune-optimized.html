@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-chat-glass-1";
+      const version = "20261215-analysis-glass-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4138,6 +4138,67 @@
     #aiFatePanel .ai-fate-input { border-radius:14px; }
     @media(prefers-reduced-transparency:reduce) {
       body.basic-chart-only #aiFatePanel { background:#f5faf7; backdrop-filter:none; -webkit-backdrop-filter:none; }
+    }
+    body.basic-chart-only #basicAnalysisView {
+      max-width:1040px; margin:0 auto; padding:8px 8px 20px;
+    }
+    #basicAnalysisView .analysis-title-row {
+      justify-content:space-between; flex-wrap:nowrap; gap:12px;
+      padding:8px 4px 18px; border-bottom:1px solid #6a8d7c26;
+    }
+    #basicAnalysisView .analysis-title-row h2 {
+      margin:0; font:600 22px/1.3 system-ui,"PingFang SC",sans-serif;
+    }
+    #basicAnalysisView .analysis-notice-button {
+      border-radius:999px; padding:7px 12px; font-size:12px; white-space:nowrap;
+      color:#325e4c; background:#ffffff59; border-color:#ffffffba;
+      box-shadow:inset 0 1px 0 #fff;
+    }
+    #basicAnalysisView .basic-analysis-grid { gap:18px; margin-top:20px; }
+    body.basic-chart-only #basicAnalysisView .basic-analysis-block {
+      padding:20px 22px 10px; border:1px solid #ffffffc9; border-radius:20px;
+      background:rgba(250,255,252,.36);
+      box-shadow:inset 0 1px 0 #fff,0 6px 24px #1a44340b;
+      -webkit-backdrop-filter:blur(20px) saturate(135%);
+      backdrop-filter:blur(20px) saturate(135%);
+    }
+    #basicAnalysisView .basic-analysis-block h3 {
+      justify-content:flex-start; margin:0 0 15px; gap:10px;
+      font:600 17px/1.5 system-ui,"PingFang SC",sans-serif;
+    }
+    #basicAnalysisView .basic-analysis-block h3 svg {
+      width:19px; height:19px; stroke-width:1.6; flex:none;
+    }
+    #basicAnalysisView .basic-analysis-block:nth-child(2) h3 svg { color:#9a5661; }
+    #basicAnalysisView .basic-analysis-block:nth-child(3) h3 svg { color:#8a6c2f; }
+    #basicAnalysisView .basic-analysis-block:nth-child(4) h3 svg { color:#55718a; }
+    #basicAnalysisView .analysis-content { min-height:0; }
+    #basicAnalysisView .analysis-content > details,
+    #basicAnalysisView .analysis-content > details:first-child {
+      margin:0; border-top:1px solid #759b8526; background:transparent;
+    }
+    #basicAnalysisView .analysis-content > details > summary {
+      padding:13px 1px; font-size:14px; font-weight:500; line-height:1.5; min-height:48px;
+    }
+    #basicAnalysisView .analysis-content > details[open] > summary { color:#165d43; }
+    #basicAnalysisView .analysis-content > details > summary::after { width:5px; height:5px; opacity:.7; }
+    #basicAnalysisView :is(.five-ghost-content,.clash-prediction-list) {
+      padding:4px 0 14px; background:transparent; font-size:13px; line-height:1.8;
+    }
+    #basicAnalysisView :is(.five-ghost-content,.clash-prediction-list) p {
+      margin:9px 0; line-height:1.8; overflow-wrap:anywhere;
+    }
+    @media(max-width:620px) {
+      body.basic-chart-only #basicAnalysisView { padding:0 6px 16px; }
+      #basicAnalysisView .basic-analysis-grid { gap:12px; margin-top:14px; }
+      body.basic-chart-only #basicAnalysisView .basic-analysis-block { padding:17px 18px 6px; }
+      #basicAnalysisView .analysis-title-row { padding:7px 2px 13px; }
+      #basicAnalysisView .analysis-title-row h2 { font-size:20px; }
+    }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only #basicAnalysisView .basic-analysis-block {
+        background:#f6faf7; -webkit-backdrop-filter:none; backdrop-filter:none;
+      }
     }
   </style>
 </head>
