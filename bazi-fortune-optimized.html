@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-annual-only-1";
+      const version = "20261216-assistant-sparkle-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4329,6 +4329,29 @@
     #aiFatePanel .daily-tarot-card svg { width:32px;height:32px; margin-bottom:18px; stroke-width:1.2; }
     #aiFatePanel .daily-tarot-card strong { font-size:19px; }
     #aiFatePanel .daily-tarot-card small { font-size:10px; margin-top:12px; }
+    #aiFateBubble { isolation:isolate; }
+    #aiFateBubble::after {
+      content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+      border:1px solid #defde6a6; box-shadow:0 0 9px #bdffd64d;
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      @keyframes assistant-glint {
+        0%,70%,100% { opacity:.15; transform:rotate(-28deg) translateX(-140%); }
+        86% { opacity:.75; }
+        96% { opacity:0; transform:rotate(-28deg) translateX(140%); }
+      }
+      @keyframes assistant-glow {
+        0%,100% { opacity:.45; box-shadow:0 0 6px #bdffd63d; }
+        50% { opacity:.9; box-shadow:0 0 13px #bdffd65c; }
+      }
+      #aiFateBubble { overflow:hidden; }
+      #aiFateBubble::before {
+        content:""; position:absolute; inset:-35%; pointer-events:none;
+        background:linear-gradient(90deg,transparent 35%,#effff8a6 50%,transparent 65%);
+        animation:assistant-glint 5s ease-in-out infinite;
+      }
+      #aiFateBubble::after { animation:assistant-glow 3s ease-in-out infinite; }
+    }
   </style>
 </head>
   <body class="basic-chart-only">
@@ -15525,7 +15548,6 @@
       <button class="ai-fate-chip" type="button" data-ai-prompt="帮我起局找失物">失物起局</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请从我的八字五行喜忌出发，说说我适合从事什么方向的工作，以及财运上怎么把握。">财运事业</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我健康方面需要留意的脏腑和时段。">健康提醒</button>
-      <button class="ai-fate-chip" type="button" data-ai-prompt="这个网站有哪些功能？我该怎么用它？">网站怎么用</button>
     </div>
 
     <div class="ai-fate-inputrow">
@@ -15557,6 +15579,6 @@
     };
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
-  <script src="ai-fate-chat.js?v=20261216-annual-only-1"></script>
+  <script src="ai-fate-chat.js?v=20261216-assistant-sparkle-1"></script>
 </body>
 </html>

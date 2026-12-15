@@ -1308,6 +1308,11 @@
 
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
+    if (/你是谁|你叫什[么麼]|你是什么|你是什[么麼]|你是哪个|谁开发.*你|谁做.*你|你.*谁开发|介绍.*你自己|自我介绍|who are you/i.test(q)) {
+      state.lastRoute='general';state.routeScope=conversationScope();
+      state.lastYear=null;state.lastTopic=null;
+      return '我是Henry开发的运势小助手，帮你趋吉避凶，逢凶化吉。福生无量天尊，临兵斗者皆阵列前行。';
+    }
     if(/今日运势|今天.*(运势|运气)|每日抽牌|今日塔罗|今天抽.*牌/.test(q))return dailyFortuneReply();
     if (/^(你好[呀啊哦嘛吗]?|您好|哈[喽啰]|嗨|在吗|早上好|下午好|晚上好|早安|晚安|hello|hi|hey)[~～，,]*$/i.test(q)) {
       state.lastRoute = 'general';
