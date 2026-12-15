@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-clear-panels-1";
+      const version = "20261215-paired-glass-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4222,6 +4222,50 @@
         background:#f6faf7; -webkit-backdrop-filter:none; backdrop-filter:none;
       }
     }
+    body.basic-chart-only #basicSavedRecords {
+      width:100%; max-width:740px; margin:12px auto 0; padding:20px 24px;
+      border:1px solid #ffffffd6; border-radius:20px;
+    }
+    body.basic-chart-only #fullChart {
+      padding:0; gap:12px; border:0; border-radius:0; background:transparent;
+      box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+      overflow:visible;
+    }
+    body.basic-chart-only #fullChart .chart-glass-part {
+      min-width:0; padding:14px; border:1px solid #ffffffd6; border-radius:20px;
+      background:rgba(250,255,252,.32);
+      box-shadow:inset 0 1px 0 #ffffffd9,0 8px 24px #153e3510;
+      -webkit-backdrop-filter:blur(14px) saturate(135%);
+      backdrop-filter:blur(14px) saturate(135%);
+    }
+    #fullChart .natal-glass > .panel-title { margin-bottom:4px; }
+    #fullChart .natal-glass > .panel-title h2 { font-size:16px; }
+    #fullChart .natal-glass > .detail-box { padding:8px; }
+    #basicAnalysisView .analysis-content > details > summary {
+      position:relative; justify-content:center; text-align:center; padding-inline:22px;
+    }
+    #basicAnalysisView .analysis-content > details > summary::after {
+      position:absolute; right:4px; top:calc(50% - 4px);
+    }
+    body.basic-chart-only #aiFatePanel {
+      height:min(600px,calc(100dvh - 104px)); max-height:calc(100dvh - 104px);
+      background:rgba(246,255,250,.22);
+      -webkit-backdrop-filter:blur(18px) saturate(140%);
+      backdrop-filter:blur(18px) saturate(140%);
+    }
+    #aiFatePanel .ai-fate-head { padding:10px 14px; background:rgba(25,94,73,.6); }
+    #aiFatePanel .ai-fate-msg.ai { background:rgba(255,255,255,.28); }
+    #aiFatePanel .ai-fate-inputrow { padding:8px 10px; }
+    #aiFatePanel .ai-fate-note { padding:0 10px 7px; }
+    body.basic-chart-only #aiFatePanel.is-maximized { height:calc(100dvh - 20px); max-height:calc(100dvh - 20px); }
+    @media(max-width:620px) {
+      body.basic-chart-only #basicSavedRecords { padding:16px 14px; margin-top:10px; }
+      body.basic-chart-only #fullChart .chart-glass-part { padding:10px 3px; border-radius:18px; }
+    }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only #aiFatePanel,
+      body.basic-chart-only #fullChart .chart-glass-part { background:#f6faf7; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    }
   </style>
 </head>
   <body class="basic-chart-only">
@@ -4399,10 +4443,9 @@
           </div>
         </form>
 
-        <section id="basicSavedRecords"><h3 class="small-title">常用八字记录</h3><div id="basicSavedList"></div></section>
-
           <p class="hint" id="calibrationNote">出生时间请使用24小时制；年柱按立春、月柱按节气换月。</p>
       </section>
+      <section class="panel saved-records-panel" data-bazi-view="home" id="basicSavedRecords"><h3 class="small-title">常用八字记录</h3><div id="basicSavedList"></div></section>
 
       <section class="result" id="result">
         <div class="panel hero-card" data-bazi-view="chart">
@@ -4441,6 +4484,7 @@
         </div>
 
         <section class="panel section full-chart" id="fullChart" aria-hidden="true" data-bazi-view="chart">
+          <section class="chart-glass-part natal-glass">
           <div class="panel-title">
             <h2>八字排盘结果</h2>
             <span class="tag" id="chartTag">点击条目看细节</span>
@@ -4454,6 +4498,8 @@
           </div>
           <div class="xipan-summary" id="xipanSummary"></div>
           <div class="xipan-table-wrap" id="xipanMainTable"></div>
+          </section>
+          <section class="chart-glass-part flow-glass">
           <div class="xipan-attention" id="xipanAttention"></div>
           <div class="xipan-table-wrap" id="xipanFineTable"></div>
           <div class="mingpan-grid" id="mingpanGrid"></div>
@@ -4478,6 +4524,7 @@
             </div>
           </div>
           <div id="fineCombinationSummary" hidden></div>
+          </section>
         </section>
 
         <section class="panel section" data-bazi-view="report" id="reportLibrary">
