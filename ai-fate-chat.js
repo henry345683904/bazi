@@ -1307,7 +1307,11 @@
   }
 
   function openPanel() {
+    if (state.open) return;
     state.open = true;
+    els.panel.showModal();
+    state.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     els.panel.classList.add("is-open");
     els.panel.setAttribute("aria-hidden", "false");
     els.bubble.setAttribute("aria-expanded", "true");
@@ -1320,12 +1324,16 @@
   }
 
   function closePanel() {
+    if (!state.open) return;
     state.open = false;
+    els.panel.close();
+    document.body.style.overflow = state.previousOverflow || '';
     els.panel.classList.remove("is-open");
     els.panel.setAttribute("aria-hidden", "true");
     els.bubble.setAttribute("aria-expanded", "false");
     els.bubble.style.opacity = "";
     els.bubble.style.pointerEvents = "";
+    els.bubble.focus({ preventScroll: true });
   }
 
   /* ------------------------------------------------------------------ */
@@ -1452,6 +1460,12 @@
     initInput();
 
     els.close.addEventListener("click", closePanel);
+    els.panel.addEventListener('cancel', function(e) { e.preventDefault(); closePanel(); });
+    els.panel.addEventListener('click', function(e) {
+      if (e.target !== els.panel) return;
+      const bounds = els.panel.getBoundingClientRect();
+      if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) closePanel();
+    });
     els.clear.addEventListener("click", function () {
       clearThread();
       updateSubject();

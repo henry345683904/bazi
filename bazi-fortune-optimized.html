@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-favorable-custom-1";
+      const version = "20261215-chat-glass-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4106,6 +4106,38 @@
       body.basic-chart-only :is(.panel,.hero-card,.report,.insight-card,.special-card,.mingpan-card,.ai-fate-panel,dialog,#fullChart,#baziBottomNav) {
         background:#f9fcfa;
       }
+    }
+    body.basic-chart-only #aiFatePanel {
+      inset:0; margin:auto; padding:0;
+      width:min(520px,calc(100% - 28px));
+      height:min(720px,calc(100dvh - 48px));
+      max-height:calc(100dvh - 48px); max-width:calc(100% - 28px);
+      border-radius:26px; border:1px solid #ffffffe6;
+      background:rgba(246,255,250,.36);
+      grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+      box-shadow:inset 0 1px 0 #fff,0 24px 80px #173e3545;
+      -webkit-backdrop-filter:blur(24px) saturate(145%);
+      backdrop-filter:blur(24px) saturate(145%);
+    }
+    #aiFatePanel::backdrop { background:rgba(15,40,33,.18); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+    #aiFatePanel:not([open]) { display:none; }
+    #aiFatePanel .ai-fate-head { grid-row:1; }
+    #aiFatePanel .ai-fate-subjectbar { grid-row:2; }
+    #aiFatePanel .ai-fate-body { grid-row:3; }
+    #aiFatePanel .ai-fate-chips { grid-row:4; }
+    #aiFatePanel .ai-fate-inputrow { grid-row:5; }
+    #aiFatePanel .ai-fate-note { grid-row:6; }
+    body.basic-chart-only #aiFatePanel.is-maximized {
+      width:calc(100% - 16px); max-width:1000px;
+      height:calc(100dvh - 20px); max-height:calc(100dvh - 20px);
+    }
+    #aiFatePanel .ai-fate-body { min-height:0; overscroll-behavior:contain; }
+    #aiFatePanel .ai-fate-head { padding:14px 16px; }
+    #aiFatePanel .ai-fate-msg { border-radius:16px; }
+    #aiFatePanel .ai-fate-msg.ai { background:rgba(255,255,255,.4); }
+    #aiFatePanel .ai-fate-input { border-radius:14px; }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only #aiFatePanel { background:#f5faf7; backdrop-filter:none; -webkit-backdrop-filter:none; }
     }
   </style>
 </head>
@@ -15250,7 +15282,7 @@
     </svg>
   </button>
 
-  <aside class="ai-fate-panel no-translate" id="aiFatePanel" role="dialog" aria-modal="false" aria-labelledby="aiFateTitle" aria-hidden="true">
+  <dialog class="ai-fate-panel no-translate" id="aiFatePanel" aria-labelledby="aiFateTitle" aria-hidden="true">
     <div class="ai-fate-head">
       <div class="ai-fate-head-title">
         <strong id="aiFateTitle">AI 运势助手</strong>
@@ -15300,7 +15332,7 @@
       </button>
     </div>
     <div class="ai-fate-note">内容取自本站排盘，仅供参考，不构成医疗或投资建议。</div>
-  </aside>
+  </dialog>
 
   <script>
     // AI 运势助手 · 部署配置
@@ -15319,6 +15351,6 @@
       sendChart: true
     };
   </script>
-  <script src="ai-fate-chat.js?v=20261215-favorable-custom-1"></script>
+  <script src="ai-fate-chat.js?v=20261215-chat-glass-1"></script>
 </body>
 </html>
