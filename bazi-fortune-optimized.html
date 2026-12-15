@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-glass-3";
+      const version = "20261215-glass-4";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4010,6 +4010,51 @@
     }
     @media(prefers-reduced-motion:reduce) {
       .basic-chart-only *, .basic-chart-only *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    }
+    @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+      body.basic-chart-only #fullChart,
+      .basic-chart-only .ai-fate-panel {
+        background:rgba(250,255,252,.38);
+        border-color:#ffffffd9;
+        -webkit-backdrop-filter:blur(22px) saturate(145%);
+        backdrop-filter:blur(22px) saturate(145%);
+        box-shadow:inset 0 1px 0 #fff,0 12px 36px #153e3526;
+      }
+      body.basic-chart-only #fullChart :is(.detail-box,.xipan-chip,.xipan-table-wrap,.xipan-attention,.mingpan-grid) {
+        background:rgba(255,255,255,.24);
+      }
+      body.basic-chart-only #fullChart .xipan-table :is(td,th) {
+        background-color:transparent;
+      }
+      body.basic-chart-only #xipanMainTable .xipan-table tr:nth-child(odd),
+      body.basic-chart-only #xipanFineTable tr:nth-child(odd),
+      body.basic-chart-only #fullChart .flow-title,
+      body.basic-chart-only #fineCombinationSummary > div:nth-child(odd) {
+        background:rgba(215,234,223,.47);
+      }
+      body.basic-chart-only #xipanMainTable .xipan-table tr:nth-child(even),
+      body.basic-chart-only #xipanFineTable tr:nth-child(even),
+      body.basic-chart-only #fineCombinationSummary > div:nth-child(even),
+      body.basic-chart-only #fullChart :is(#luckTimeline,#yearFlow,#monthFlow,#dayFlow) .pick {
+        background-color:rgba(255,255,255,.35);
+      }
+      body.basic-chart-only #fullChart :is(#luckTimeline,#yearFlow,#monthFlow,#dayFlow) .pick.active {
+        background-color:#d3eee5b8;
+      }
+      .basic-chart-only :is(.ai-fate-body,.ai-fate-chips,.ai-fate-subjectbar,.ai-fate-note) {
+        background:transparent;
+      }
+      .basic-chart-only .ai-fate-inputrow { background:#ffffff30; }
+      .basic-chart-only .ai-fate-input,
+      .basic-chart-only .ai-fate-msg.ai { background:#ffffff85; color:#173b30; border-color:#ffffffd9; }
+      .basic-chart-only .ai-fate-head { background:rgba(25,94,73,.74); }
+      .basic-chart-only .ai-fate-msg.me { background:rgba(21,91,80,.85); }
+    }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only #fullChart,.basic-chart-only .ai-fate-panel,
+      .basic-chart-only .ai-fate-msg.ai,.basic-chart-only .ai-fate-input {
+        background:#f9fcfa; -webkit-backdrop-filter:none; backdrop-filter:none;
+      }
     }
   </style>
 </head>
