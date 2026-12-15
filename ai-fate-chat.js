@@ -1222,6 +1222,53 @@
     } finally {clearTimeout(timer)}
   }
 
+  function dailyFortuneReply() {
+    const active=activeChartContext();
+    const ctx=active.ctx || (active.record && computeChartForState(active.record.state));
+    if(!ctx)return '请先生成命盘或选择常用八字，再查看今日运势。';
+    const now=beijingDateNow();
+    const day=dateText(now);
+    // Neither name nor selected flows can cause a redraw of the same natal chart.
+    const identity=ctx.pillars.map(pillarText).join('|');
+    const tarot=window.MyFateDaily.draw(identity,day);
+    const pillar=qimenPillars(now).day;
+    const instant = new Date();
+    const shifted = new Date(instant.getTime()+(ctx.birthMeta?.timezoneOffset ?? 8)*3600000);
+    const date=new Date(shifted.getUTCFullYear(),shifted.getUTCMonth(),shifted.getUTCDate(),shifted.getUTCHours(),shifted.getUTCMinutes(),shifted.getUTCSeconds());
+    const actualYear=qimenPillars(now).year;
+    const luck=luckForDate(ctx,date);
+    const profile=dynamicStrengthProfile(ctx,date,{luck,year:{year:now.getFullYear(),pillar:actualYear}});
+    const gods=[];
+    // "Many" means at least two visible stems or branch main-qi positions
+    // in the original chart, active luck/year and today's pillar.
+    const pillars=ctx.pillars.concat(luck.pillar,actualYear,pillar);
+    for(const p of pillars) {
+      gods.push(tenGod(ctx.pillars[2].stem,p.stem));
+      const main=hiddenStems[p.branch]?.[0];
+      if(main)gods.push(tenGod(ctx.pillars[2].stem,main));
+    }
+    const dailyGods=[pillar.stem,...(hiddenStems[pillar.branch]||[])].map(s=>tenGod(ctx.pillars[2].stem,s));
+    const wealthElement=elementCycle[(elementCycle.indexOf(ctx.dayElement)+2)%5];
+    const total=Object.values(profile.power).reduce((a,b)=>a+b,0)||1;
+    const wealthShare=(profile.power[wealthElement]||0)/total;
+    const visibleGods=pillars.map(p=>tenGod(ctx.pillars[2].stem,p.stem));
+    const owlTouchesFood=ctx.pillars.some((p,i)=>i<3 &&
+      [tenGod(ctx.pillars[2].stem,p.stem),tenGod(ctx.pillars[2].stem,ctx.pillars[i+1].stem)].includes('偏印') &&
+      [tenGod(ctx.pillars[2].stem,p.stem),tenGod(ctx.pillars[2].stem,ctx.pillars[i+1].stem)].includes('食神')) ||
+      (tenGod(ctx.pillars[2].stem,pillar.stem)==='偏印' && visibleGods.slice(0,-1).includes('食神'));
+    const hints=window.MyFateDaily.signals({
+      stars:symbolicStars(ctx,pillar),
+      lu:pillar.branch===({甲:'寅',乙:'卯',丙:'巳',丁:'午',戊:'巳',己:'午',庚:'申',辛:'酉',壬:'亥',癸:'子'}[ctx.pillars[2].stem]),
+      ghost:pillar.branch===branches[(branches.indexOf(ctx.pillars[1].branch)+4)%12],
+      strongWealth:['偏旺','从强','从旺'].includes(profile.current.label) && wealthShare>=.2 && dailyGods.some(g=>g==='正财'||g==='偏财'),
+      indirectSealMany:gods.filter(g=>g==='偏印').length>=2,
+      owlFood:owlTouchesFood && !visibleGods.includes('偏财'),
+      robWealthMany:gods.filter(g=>g==='劫财').length>=2
+    });
+    const text=`今日运势 · ${day}（北京时间）\n${ctx.state.name || '命主'} · ${pillar.text}日\n\n今日塔罗：${tarot.name}（正位）\n${tarot.meaning}\n\n流日简析\n${hints.length?hints.map(t=>'· '+t).join('\n'):'今天未触发你设定的流日简析条件。'}\n\n按网站自定义规则与塔罗象征解读，仅供娱乐参考，不代表事件必然发生。每个原局每天一张，重复查看不重抽。`;
+    return {text,tarot};
+  }
+
   function profileReply(q) {
     const active = activeChartContext();
     const ctx = active.ctx || (active.record && computeChartForState(active.record.state));
@@ -1261,6 +1308,7 @@
 
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
+    if(/今日运势|今天.*(运势|运气)|每日抽牌|今日塔罗|今天抽.*牌/.test(q))return dailyFortuneReply();
     if (/^(你好[呀啊哦嘛吗]?|您好|哈[喽啰]|嗨|在吗|早上好|下午好|晚上好|早安|晚安|hello|hi|hey)[~～，,]*$/i.test(q)) {
       state.lastRoute = 'general';
       state.routeScope = conversationScope();
@@ -1382,8 +1430,19 @@
     var pending = addMessage("assistant", "");
 
     requestReply().then(function (reply) {
-      pending.textContent = reply;
-      if (pending.isConnected) state.messages.push({ role: "assistant", content: reply, scope, route:state.lastRoute });
+      const text=typeof reply==='string'?reply:reply.text;
+      pending.textContent = text;
+      if(reply.tarot){
+        const card=document.createElement('div');
+        card.className='daily-tarot-card';
+        card.setAttribute('aria-label','今日塔罗：'+reply.tarot.name);
+        const icon=document.createElement('i');icon.dataset.lucide='sparkles';
+        const name=document.createElement('strong');name.textContent=reply.tarot.name;
+        const note=document.createElement('small');note.textContent='大阿卡那 · 正位';
+        card.append(icon,name,note);pending.prepend(card);
+        if(window.lucide?.createIcons)window.lucide.createIcons();
+      }
+      if (pending.isConnected) state.messages.push({ role: "assistant", content: text, scope, route:state.lastRoute });
     }).catch(function (err) {
       if (pending.parentNode) pending.parentNode.removeChild(pending);
       addMessage("system", err && err.message ? err.message : String(err), true);
