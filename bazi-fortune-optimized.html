@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-paired-glass-1";
+      const version = "20261215-clear-chat-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4265,6 +4265,25 @@
     @media(prefers-reduced-transparency:reduce) {
       body.basic-chart-only #aiFatePanel,
       body.basic-chart-only #fullChart .chart-glass-part { background:#f6faf7; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    }
+    @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+      body.basic-chart-only :is(.form-panel,#basicSavedRecords),
+      body.basic-chart-only #fullChart .chart-glass-part,
+      body.basic-chart-only #basicAnalysisView .basic-analysis-block {
+        background-color:rgba(250,255,252,.18);
+      }
+      body.basic-chart-only #aiFatePanel { background:rgba(246,255,250,.12); }
+      body.basic-chart-only #aiFatePanel .ai-fate-body { background:transparent; }
+      body.basic-chart-only #aiFatePanel .ai-fate-msg.ai { background:rgba(255,255,255,.13); border-color:#ffffff73; }
+      body.basic-chart-only #aiFatePanel :is(.ai-fate-inputrow,.ai-fate-note,.ai-fate-chips) { background:transparent; }
+      body.basic-chart-only #aiFatePanel .ai-fate-input { background:rgba(255,255,255,.3); }
+    }
+    body.basic-chart-only #aiFatePanel:not(.is-maximized) { top:40px; }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only :is(.form-panel,#basicSavedRecords,#aiFatePanel),
+      body.basic-chart-only #fullChart .chart-glass-part,
+      body.basic-chart-only #basicAnalysisView .basic-analysis-block,
+      body.basic-chart-only #aiFatePanel .ai-fate-msg.ai { background:#f6faf7; }
     }
   </style>
 </head>
