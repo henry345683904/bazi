@@ -1265,7 +1265,7 @@
       owlFood:owlTouchesFood && !visibleGods.includes('偏财'),
       robWealthMany:gods.filter(g=>g==='劫财').length>=2
     });
-    const text=`今日运势 · ${day}（北京时间）\n${ctx.state.name || '命主'} · ${pillar.text}日\n\n今日塔罗：${tarot.name}（正位）\n${tarot.meaning}\n\n流日简析\n${hints.length?hints.map(t=>'· '+t).join('\n'):'今天未触发你设定的流日简析条件。'}\n\n按网站自定义规则与塔罗象征解读，仅供娱乐参考，不代表事件必然发生。每个原局每天一张，重复查看不重抽。`;
+    const text=`今日运势 · ${day}（北京时间）\n${ctx.state.name || '命主'} · ${pillar.text}日\n\n今日塔罗：${tarot.name}（正位）\n${tarot.meaning}\n\n流日简析\n${hints.length?hints.map(t=>'· '+t).join('\n'):'今天未触发你设定的流日简析条件。'}`;
     return {text,tarot};
   }
 
@@ -1404,7 +1404,12 @@
           const actualYear=yearPillar(anchor,ctx.birthMeta?.timezoneOffset);
           const actualLuck=luckForDate(ctx,anchor);
           const profile=dynamicStrengthProfile(ctx,anchor,{luck:actualLuck,year:{year:annual.year,pillar:actualYear}});
-          const event=flowPeriodEvent(ctx,{date:anchor,periodKey:'year',pillar:actualYear,dynamic:profile});
+          const annualProfile={...profile,stack:{
+            ...profile.stack,
+            layers:profile.stack.layers.filter(layer=>['luck','year'].includes(layer.key)),
+            month:null,day:null
+          }};
+          const event=flowPeriodEvent(ctx,{date:anchor,periodKey:'year',pillar:actualYear,dynamic:annualProfile});
           parts.push(`${month===0?'上半年（1–6月）':'下半年（7–12月）'} · ${pillarText(actualLuck)}大运\n`+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
         }
       }
