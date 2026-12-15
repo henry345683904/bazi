@@ -1243,7 +1243,10 @@
     if (/大运|起运|交运/.test(q)) parts.push(buildLuckList(ctx));
     if (/格局|什么格/.test(q)) parts.push(ctx.pattern.name + ' · ' + ctx.pattern.god);
     if (/性格|脾气/.test(q)) parts.push(reportLines(dayPillarPersonality(ctx)).join('\n'));
-    if (/身强|身弱|旺衰|喜用|五行|喜忌/.test(q)) parts.push(`本命${ctx.baseStrength.label}，所查运年${dynamic.current.label}，喜用${favorableElements(ctx.dayElement,dynamic.current).join('、')}`);
+    if (/身强|身弱|旺衰|喜用|五行|喜忌/.test(q)) {
+      const useful = favorableElementProfile(ctx.dayElement,dynamic.current);
+      parts.push(`本命${ctx.baseStrength.label}，所查运年${dynamic.current.label}，喜用${useful.elements.length ? '参考：'+useful.elements.join('、') : '待定'}。\n${useful.reason}`);
+    }
     if (/神煞/.test(q)) parts.push([['大运',luck],['流年',annual],...(!year && flow ? [['流月',flow.month],['流日',flow.day]] : [])].filter(([,v])=>v).map(([key,v])=>key+'神煞：'+(compactStars(symbolicStars(ctx,v.pillar)).join('、')||'无')).join('\n'));
     const detail = q.match(/五鬼|禄神|财库|身旺财旺|生死劫|天克地冲|灾煞|七杀/);
     if (/健康|身体|疾病|脏腑/.test(q)) parts.push(sectionAnswer(ctx,renderBasicHealthPrediction));

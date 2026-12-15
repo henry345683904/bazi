@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-glass-6";
+      const version = "20261215-favorable-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -6392,12 +6392,34 @@
       return pillars ? natalStrengthLabel(dayElement, counts, pillars) : strengthFromPower(dayElement, counts);
     }
 
-    function favorableElements(dayElement, strength) {
+    function favorableElementProfile(dayElement, strength) {
       const i = elementCycle.indexOf(dayElement);
-      if (["偏弱", "从弱", "身弱"].includes(strength.label)) return [dayElement, elementCycle[(i + 4) % 5]];
-      if (strength.label === "从强") return [dayElement, elementCycle[(i + 4) % 5]];
-      if (strength.label === "偏旺") return [elementCycle[(i + 1) % 5], elementCycle[(i + 2) % 5], elementCycle[(i + 3) % 5]];
-      return [elementCycle[(i + 1) % 5], elementCycle[(i + 4) % 5]];
+      if (i < 0 || !strength) return { elements: [], reason: "缺少强弱数据", provisional: true };
+      const supporters = [dayElement, elementCycle[(i + 4) % 5]];
+      const draining = [elementCycle[(i + 1) % 5], elementCycle[(i + 2) % 5], elementCycle[(i + 3) % 5]];
+      const weak = ["偏弱", "身弱"].includes(strength.label);
+      const strong = ["偏旺", "身强"].includes(strength.label);
+      // A balanced label alone cannot establish a useful god. In particular, do
+      // not automatically recommend both resource and output to every chart.
+      if (!weak && !strong) {
+        return { elements: [], reason: strength.label === "中和"
+          ? "所选运年落在中和区间，扶抑不足以确定喜用；需另核调候、格局及合化条件。"
+          : "从格需要独立核验成格条件，不能只凭强弱比例确定喜用。",
+          provisional: true };
+      }
+      let candidates = weak ? supporters : draining;
+      const power = strength.elementPower;
+      if (power) {
+        // Rank only within the support/drain direction; scarce does not mean useful.
+        candidates = [...candidates].sort((a, b) => (power[a] || 0) - (power[b] || 0));
+      }
+      return { elements: candidates, reason: (weak ? "身弱，按扶抑取印比" : "身旺，按扶抑取食伤、财、官杀")
+        + (power ? "；方向内按所选大运流年后的五行分布排序" : "")
+        + "。这是扶抑参考，尚未独立定用神或核验调候。", provisional: true };
+    }
+
+    function favorableElements(dayElement, strength) {
+      return favorableElementProfile(dayElement, strength).elements;
     }
 
     function periodPillar(period) {
@@ -11866,6 +11888,7 @@
       const carryText = supportPower >= pressure
         ? "印比能承接财官食伤，遇财事更容易拿住"
         : "财官食伤压过印比，机会会伴随支出、责任和身体消耗";
+      current = { ...current, elementPower: { ...power } };
 
       return {
         base,
@@ -13116,7 +13139,7 @@
           <span class="tag">取格：${escapeHtml(pattern.stem)}</span>
           <span class="tag">本命：${escapeHtml(ctx.baseStrength?.label || ctx.strength.label)}</span>
           <span class="tag">本年：${escapeHtml(ctx.currentYearStrengthLabel || simpleStrengthLabel(ctx, new Date(new Date().getFullYear(), 0, 1, 12)))}</span>
-          <span class="tag" id="selectedFlowFavorable" title="按原局与所选大运、流年的动态强弱推算，不计流月流日">喜用：${escapeHtml(ctx.favorable.join("、"))}</span>
+          <span class="tag" id="selectedFlowFavorable" title="扶抑参考；中和及未核准从格不自动定喜用，不计流月流日">喜用${ctx.favorable.length ? `参考：${escapeHtml(ctx.favorable.join("、"))}` : "：待定"}</span>
         </div>
         ${dayPillarPersonality(ctx)}
       `;
@@ -13255,9 +13278,10 @@
         const profile = dynamicStrengthProfile(chartContext, new Date(year.year, 6, 1, 12), { luck, year });
         const favorable = favorableElements(chartContext.dayElement, profile.current);
         const strengthText = ["偏旺", "从强", "从旺"].includes(profile.current.label) ? "身强" : ["偏弱", "从弱"].includes(profile.current.label) ? "身弱" : "中和";
-        const text = `喜用：${favorable.join("、")}`;
+        const usefulProfile = favorableElementProfile(chartContext.dayElement, profile.current);
+        const text = favorable.length ? `喜用参考：${favorable.join("、")}` : "喜用：待定";
         const tag = document.getElementById("selectedFlowFavorable");
-        if (tag) { tag.textContent = text; colorizeGanzhi(tag); }
+        if (tag) { tag.textContent = text; tag.title = usefulProfile.reason; colorizeGanzhi(tag); }
         document.querySelectorAll("#metaTags .tag").forEach((node) => {
           if (node.textContent.startsWith("喜用")) { node.textContent = text; colorizeGanzhi(node); }
           if (node.textContent.startsWith("本年：")) node.textContent = `本年：${strengthText}`;
@@ -14765,7 +14789,7 @@
         state.timeStandard === "trueSolar" ? "真太阳时" : "当地钟表时间",
         focusLabels[state.focus] || "整体运势",
         `日主：${dayElement}`,
-        `喜用：${baseFavorable.join("、")}`
+        `喜用${baseFavorable.length ? `参考：${baseFavorable.join("、")}` : "：待定"}`
       ].map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
       const ctx = {
@@ -14818,7 +14842,7 @@
         `日主：${dayElement}`,
         `本命：${strengthDisplay(baseStrength)}`,
         `本年：${ctx.currentYearStrengthLabel}`,
-        `喜用：${ctx.favorable.join("、")}`
+        `喜用${ctx.favorable.length ? `参考：${ctx.favorable.join("、")}` : "：待定"}`
       ].map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
 
       renderBars(counts);
@@ -15304,6 +15328,6 @@
       sendChart: true
     };
   </script>
-  <script src="ai-fate-chat.js?v=20261215-chat-intent-1"></script>
+  <script src="ai-fate-chat.js?v=20261215-favorable-1"></script>
 </body>
 </html>
