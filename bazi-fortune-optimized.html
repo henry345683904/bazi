@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-mobile-fields-2";
+      const version = "20261216-centered-form-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4383,6 +4383,24 @@
     }
     @media(max-width:374px) {
       #baziForm .grid-two:has(#birthDate) { grid-template-columns:minmax(0,1fr); gap:9px; }
+    }
+    .form-panel #baziForm,
+    .form-panel #calibrationNote { text-align:center; }
+    #baziForm .field > label { display:block; text-align:center; }
+    #baziForm :is(input,select) { text-align:center; text-align-last:center; }
+    #baziForm input::placeholder { text-align:center; }
+    #baziForm :is(#birthDate,#birthTime)::-webkit-date-and-time-value { text-align:center; }
+    #baziForm :is(#birthDate,#birthTime)::-webkit-datetime-edit { text-align:center; }
+    .form-panel > .panel-title { position:relative; justify-content:center; min-height:38px; }
+    .form-panel > .panel-title > h2 { text-align:center; margin-inline:auto; padding-inline:100px; }
+    .form-panel > .panel-title > .panel-title-actions { position:absolute; right:0; top:50%; transform:translateY(-50%); }
+    @media(max-width:620px) {
+      .form-panel > .panel-title > h2 { padding-inline:92px; font-size:16px; }
+    }
+    @media(max-width:420px) {
+      .form-panel > .panel-title { min-height:66px; align-items:flex-start; }
+      .form-panel > .panel-title > h2 { padding:0; }
+      .form-panel > .panel-title > .panel-title-actions { top:auto; bottom:0; transform:none; }
     }
   </style>
 </head>
