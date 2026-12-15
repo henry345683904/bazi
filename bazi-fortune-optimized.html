@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-assistant-sparkle-1";
+      const version = "20261216-mobile-fields-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4351,6 +4351,37 @@
         animation:assistant-glint 5s ease-in-out infinite;
       }
       #aiFateBubble::after { animation:assistant-glow 3s ease-in-out infinite; }
+    }
+    #baziForm .switch {
+      position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:0; padding:4px; border-radius:12px;
+    }
+    #baziForm .switch::before {
+      content:""; position:absolute; z-index:-1; left:4px; top:4px; bottom:4px;
+      width:calc((100% - 8px)/2); border-radius:9px;
+      background:linear-gradient(160deg,#ffffffdf,#d3f0dfad);
+      border:1px solid #ffffffd9; box-shadow:0 2px 6px #1c51351a,inset 0 1px 0 #fff;
+    }
+    #baziForm .switch:has(#female:checked)::before { transform:translateX(100%); }
+    #baziForm .switch input:checked + label { background:transparent; box-shadow:none; color:#164c36; }
+    #baziForm .switch label { border-radius:9px; position:relative; }
+    @media(prefers-reduced-motion:no-preference) {
+      #baziForm .switch::before { transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+    }
+    @media(max-width:620px) {
+      #baziForm .grid-two:has(#birthDate) { gap:12px; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+      #baziForm .grid-two:has(#birthDate) .field { min-width:0; overflow:hidden; }
+      #baziForm :is(#birthDate,#birthTime) {
+        display:block; box-sizing:border-box; width:100%; max-width:100%; min-width:0;
+        padding:8px 6px; font-size:16px; line-height:1.25; min-height:42px;
+      }
+      #baziForm :is(#birthDate,#birthTime)::-webkit-date-and-time-value { min-width:0; text-align:left; }
+      #baziForm :is(#birthDate,#birthTime)::-webkit-datetime-edit { padding:0; min-width:0; }
+      #baziForm :is(#birthDate,#birthTime)::-webkit-calendar-picker-indicator { margin-left:2px; padding:0; width:16px; }
+      #baziForm .grid-two:has(#birthDate) label { font-size:11px; line-height:1.4; }
+    }
+    @media(max-width:360px) {
+      #baziForm .grid-two:has(#birthDate) { grid-template-columns:minmax(0,1fr); gap:9px; }
     }
   </style>
 </head>
