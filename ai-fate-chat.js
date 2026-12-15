@@ -180,8 +180,8 @@
     who.push("出生日期：" + rec.birthDate);
     who.push("出生时间：" + rec.birthTime);
     if (st.city) who.push("出生地：" + st.city);
-    if (st.calendar === "solar") who.push("历法：公历");
-    else if (st.calendar) who.push("历法：农历已转公历");
+    if (st.calendar === "solar") who.push("历法：阳历");
+    else if (st.calendar) who.push("历法：农历已转阳历");
     if (st.timeStandard === "trueSolar") who.push("时辰：真太阳时");
     parts.push(who.join("；"));
     if (rec._pinned) parts.push("（此档案已被命主设为常用）");
@@ -804,8 +804,8 @@
     if (st.birthDate) who.push("出生日期：" + st.birthDate);
     if (st.birthTime) who.push("出生时间：" + st.birthTime);
     if (st.city) who.push("出生地：" + st.city);
-    if (st.calendar === "solar") who.push("历法：公历");
-    else if (st.calendar) who.push("历法：农历已转公历");
+    if (st.calendar === "solar") who.push("历法：阳历");
+    else if (st.calendar) who.push("历法：农历已转阳历");
     if (st.timeStandard === "trueSolar") who.push("时辰：真太阳时");
     if (who.length) parts.push(who.join("；"));
 
@@ -1106,7 +1106,7 @@
       "常用八字记录：可保存多份生日档案，置顶、编辑、删除，随时切换命主"
     ],
     features: [
-      "支持公历/农历、真太阳时校正",
+      "支持阳历/农历、真太阳时校正",
       "内置 2026 丙午年大事件预测专栏",
       "结果可生成分享链接",
       "纯本地计算，排盘不依赖网络"

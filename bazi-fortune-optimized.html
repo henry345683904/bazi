@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-centered-form-1";
+      const version = "20261216-solar-label-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4504,7 +4504,7 @@
             <div class="field">
               <label for="calendar">历法</label>
               <select id="calendar" name="calendar">
-                <option value="solar">公历</option>
+                <option value="solar">阳历</option>
                 <option value="lunar">农历</option>
               </select>
             </div>
@@ -5236,9 +5236,9 @@
       "出生日期": "Birth Date",
       "出生时间（24小时制）": "Birth Time (24-hour)",
       "历法": "Calendar",
-      "公历": "Solar",
+      "阳历": "Solar",
       "农历": "Lunar",
-      "农历（按公历近似）": "Lunar (approx.)",
+      "农历（按阳历近似）": "Lunar (approx.)",
       "农历月份": "Lunar Month",
       "普通月": "Regular Month",
       "闰月": "Leap Month",
@@ -5262,10 +5262,10 @@
       "生成报告": "Generate Report",
       "出生时间请使用24小时制。": "Use 24-hour birth time.",
       "出生时间请使用24小时制；年柱按立春、月柱按节气换月。": "Use 24-hour birth time. The year changes at Li Chun and the month changes at solar terms.",
-      "公历直接排盘；年柱按立春、月柱按精确节气换月；零点换日。": "The solar date is used directly. The year changes at Li Chun, months at exact solar terms, and days at midnight.",
-      "公历直接排盘；年柱按立春、月柱按精确节气换月；23:00起计入次日。": "The solar date is used directly. The year changes at Li Chun, months at exact solar terms, and 23:00 belongs to the next day.",
-      "农历会先转换为公历；年柱按立春、月柱按精确节气换月；零点换日。": "The lunar date is converted to solar first. The year changes at Li Chun, months at exact solar terms, and days at midnight.",
-      "农历会先转换为公历；年柱按立春、月柱按精确节气换月；23:00起计入次日。": "The lunar date is converted to solar first. The year changes at Li Chun, months at exact solar terms, and 23:00 belongs to the next day.",
+      "阳历直接排盘；年柱按立春、月柱按精确节气换月；零点换日。": "The solar date is used directly. The year changes at Li Chun, months at exact solar terms, and days at midnight.",
+      "阳历直接排盘；年柱按立春、月柱按精确节气换月；23:00起计入次日。": "The solar date is used directly. The year changes at Li Chun, months at exact solar terms, and 23:00 belongs to the next day.",
+      "农历会先转换为阳历；年柱按立春、月柱按精确节气换月；零点换日。": "The lunar date is converted to solar first. The year changes at Li Chun, months at exact solar terms, and days at midnight.",
+      "农历会先转换为阳历；年柱按立春、月柱按精确节气换月；23:00起计入次日。": "The lunar date is converted to solar first. The year changes at Li Chun, months at exact solar terms, and 23:00 belongs to the next day.",
       "请先生成八字报告": "Generate a Bazi report first",
       "生成后显示命盘重点和具体应事。": "After generating, key chart signals and concrete events will appear here.",
       "年柱": "Year Pillar",
@@ -5395,8 +5395,8 @@
       "真太阳时需要填写有效的出生地经度": "True solar time requires a valid birth longitude",
       "出生资料无法换算": "Birth details could not be converted",
       "农历已转换": "Lunar Converted",
-      "公历排盘": "Solar-date Chart",
-      "农历转换公历排盘": "Lunar-to-Solar Chart",
+      "阳历排盘": "Solar-date Chart",
+      "农历转换阳历排盘": "Lunar-to-Solar Chart",
       "校时": "Time Correction",
       "换月换日": "Month / Day Boundary",
       "精确节气": "Exact Solar Terms",
@@ -5606,15 +5606,15 @@
     });
 
     Object.assign(phraseEnglish, {
-      "农历会先转换为公历": "the lunar date is converted to solar first",
-      "公历直接排盘": "the solar date is used directly",
+      "农历会先转换为阳历": "the lunar date is converted to solar first",
+      "阳历直接排盘": "the solar date is used directly",
       "年柱按立春、月柱按精确节气换月": "the year changes at Li Chun and months at exact solar terms",
       "23:00起计入次日": "23:00 belongs to the next day",
       "零点换日": "the day changes at midnight",
       "经度、时区和夏令时会参与真太阳时校正": "longitude, time zone and daylight saving time are included in true-solar-time correction",
       "当地钟表时间": "local clock time", "真太阳时": "true solar time", "校正": "correction", "分钟": "minutes",
       "精确节气": "exact solar terms", "子初换日": "23:00 day boundary", "农历已转换": "lunar date converted",
-      "农历转换公历排盘": "lunar-to-solar chart", "公历排盘": "solar-date chart", "顺排": "forward", "逆排": "reverse",
+      "农历转换阳历排盘": "lunar-to-solar chart", "阳历排盘": "solar-date chart", "顺排": "forward", "逆排": "reverse",
       "起运": "luck starts", "交运": "luck transition", "出生至": "birth to", "个月": " months",
       "小寒": "Minor Cold", "大寒": "Major Cold", "立春": "Li Chun", "雨水": "Rain Water", "惊蛰": "Awakening of Insects", "春分": "Spring Equinox",
       "清明": "Pure Brightness", "谷雨": "Grain Rain", "立夏": "Li Xia", "小满": "Grain Full", "芒种": "Grain in Ear", "夏至": "Summer Solstice",
@@ -6508,7 +6508,7 @@
         timezoneOffset,
         longitude: Number.isFinite(longitude) ? longitude : null,
         correctionMinutes,
-        calendarLabel: state.calendar === "lunar" ? `农历${state.lunarLeap === "leap" ? "闰" : ""}${state.birthDate}` : `公历${solarDateText}`,
+        calendarLabel: state.calendar === "lunar" ? `农历${state.lunarLeap === "leap" ? "闰" : ""}${state.birthDate}` : `阳历${solarDateText}`,
         timeLabel: state.timeStandard === "trueSolar"
           ? `真太阳时${formatLocalDateTime(adjustedDate)}（校正${correctionMinutes >= 0 ? "+" : ""}${Math.round(correctionMinutes)}分钟）`
           : `当地钟表时间${formatLocalDateTime(clockDate)}`
@@ -13083,7 +13083,7 @@
       const chips = [
         ["姓名", ctx.state.name || "命主"],
         ["性别", ctx.state.gender || "未填"],
-        ["公历", birthText],
+        ["阳历", birthText],
         ["农历", lunarText]
       ];
       target.innerHTML = chips.map(([label, value]) => `
@@ -13736,7 +13736,7 @@
       const calendar = document.getElementById("calendar").value;
       const timeStandard = document.getElementById("timeStandard").value;
       const parts = [
-        calendar === "lunar" ? "农历会先转换为公历" : "公历直接排盘",
+        calendar === "lunar" ? "农历会先转换为阳历" : "阳历直接排盘",
         "年柱按立春、月柱按精确节气换月",
         "零点换日"
       ];
@@ -15085,7 +15085,7 @@
       document.getElementById("metaTags").innerHTML = [
         state.gender,
         state.city || "未填出生地",
-        state.calendar === "solar" ? "公历" : "农历已转换",
+        state.calendar === "solar" ? "阳历" : "农历已转换",
         state.timeStandard === "trueSolar" ? "真太阳时" : "当地钟表时间",
         focusLabels[state.focus] || "整体运势",
         `日主：${dayElement}`,
@@ -15136,7 +15136,7 @@
       document.getElementById("metaTags").innerHTML = [
         state.gender,
         state.city || "未填出生地",
-        state.calendar === "solar" ? "公历" : "农历已转换",
+        state.calendar === "solar" ? "阳历" : "农历已转换",
         state.timeStandard === "trueSolar" ? "真太阳时" : "当地钟表时间",
         focusLabels[state.focus] || "整体运势",
         `日主：${dayElement}`,
@@ -15629,6 +15629,6 @@
     };
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
-  <script src="ai-fate-chat.js?v=20261216-assistant-sparkle-1"></script>
+  <script src="ai-fate-chat.js?v=20261216-solar-label-1"></script>
 </body>
 </html>
