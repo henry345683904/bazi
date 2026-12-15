@@ -1398,9 +1398,9 @@
         parts.push(dateText(when)+' '+pillar.text+'日\n'+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
       } else {
         const halves=/只.*上半年|上半年/.test(q)&&!/全年|下半年/.test(q)?[0]:/下半年/.test(q)&&!/全年|上半年/.test(q)?[6]:[0,6];
-        parts.push('全年流年分析（公历1–6月、7–12月；以立春换流年）');
+        parts.push('全年流年分析（上半年按立春后至6月、下半年按7–12月；立春前仍属上一流年）');
         for (const month of halves) {
-          const anchor=new Date(annual.year,month,15,12);
+          const anchor=new Date(annual.year,month===0?3:9,15,12);
           const actualYear=yearPillar(anchor,ctx.birthMeta?.timezoneOffset);
           const actualLuck=luckForDate(ctx,anchor);
           const profile=dynamicStrengthProfile(ctx,anchor,{luck:actualLuck,year:{year:annual.year,pillar:actualYear}});

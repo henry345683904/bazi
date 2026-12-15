@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-daily-tarot-1";
+      const version = "20261216-wealth-fix-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -10340,6 +10340,7 @@
       const ghost = buildFiveGhostWealth(ctx);
       const lu = buildLuWealth(ctx);
       const strong = buildStrongWealth(ctx);
+      const vaultPeriods = buildWealthVaultPeriods(ctx).periods;
       const mainPeriods = [];
       const latePeriods = [];
       (ctx.lucks || []).forEach((luck) => {
@@ -10355,8 +10356,12 @@
           else { luckScore += 1; luckSignals.push("财星大运但承财压力较大"); }
         }
         if (luckScore) {
-          const item = { type: "大运", pillar: luck.pillar, age: `${luck.startAge}–${Math.min(70, luck.endAge)}岁`, years: `${luck.startYear}-${Math.min(luck.endYear, luck.startYear + 70 - luck.startAge)}`, score: luckScore, signals: luckSignals, effects: wealthEnergyEffects(ctx, luck.pillar) };
-          (luckAge > 70 ? latePeriods : luckAge + 10 < 18 ? null : mainPeriods)?.push(item);
+          const firstAge = Math.max(18, luckAge);
+          const lastAge = Math.min(70, luck.endAge);
+          if (firstAge <= lastAge) {
+            const item = { type: "大运", pillar: luck.pillar, age: `${firstAge}–${lastAge}岁`, years: `${luck.startYear + firstAge - luckAge}-${luck.startYear + lastAge - luckAge}`, score: luckScore, signals: luckSignals, effects: wealthEnergyEffects(ctx, luck.pillar) };
+            mainPeriods.push(item);
+          }
         }
         buildFlowYears(ctx, luck).forEach((year) => {
           const age = luck.startAge + (year.year - luck.startYear);
@@ -10364,11 +10369,17 @@
           const yearHidden = (hiddenStems[year.pillar.branch] || []).map((stem) => tenGod(dayStem, stem));
           const signals = [];
           let score = 0;
+          const yearStrength = dynamicStrengthProfile(ctx, new Date(year.year, 6, 1, 12), { luck, year });
+          const canCarry = dingCanCarry || ["偏旺", "从强", "从旺"].includes(yearStrength.current.label);
           if (year.pillar.branch === ghost.branch) { score += 2; signals.push("五鬼运财流年"); }
           if (year.pillar.branch === lu.branch) { score += 2; signals.push("禄神流年"); }
           if (["正财", "偏财"].includes(yearGod) || yearHidden.some((god) => ["正财", "偏财"].includes(god))) {
-            if (natalStrong || dingCanCarry) { score += 2.5; signals.push("身强财旺流年"); }
+            if (canCarry) { score += 2.5; signals.push("运年身强财旺"); }
             else { score += 0.8; signals.push("财星出现但承财压力较大"); }
+          }
+          if (vaultPeriods.some(period => period.type === "流年" && Number.parseInt(period.years, 10) === year.year)) {
+            score += 2;
+            signals.push("财库冲开流年");
           }
           if (!score) return;
           // 流年财运需要自身信号与所在大运共同支持，避免单一弱信号入选。
@@ -10387,7 +10398,7 @@
         .filter((period) => period.score >= (period.type === "大运" ? 5 : 4))
         .sort((a, b) => Number.parseInt(a.age, 10) - Number.parseInt(b.age, 10) || b.score - a.score);
       const lateStrongest = latePeriods.sort((a, b) => b.score - a.score).slice(0, 4);
-      return { level, baseScore, baseReasons, strongest, lateStrongest, ghost, lu, strong };
+      return { level, baseScore, baseReasons, strongest, lateStrongest, ghost, lu, strong, evaluatedYears: mainPeriods.filter(p => p.type === "流年").length };
     }
 
     function reportCategoryModel(category, ctx) {
@@ -15546,6 +15557,6 @@
     };
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
-  <script src="ai-fate-chat.js?v=20261216-daily-tarot-1"></script>
+  <script src="ai-fate-chat.js?v=20261216-wealth-fix-1"></script>
 </body>
 </html>
