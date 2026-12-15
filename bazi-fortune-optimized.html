@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-glass-5";
+      const version = "20261215-glass-6";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4084,6 +4084,27 @@
     @media(prefers-reduced-transparency:reduce) {
       body.basic-chart-only :is(.panel,.hero-card,.report,.insight-card,.special-card,.mingpan-card,.ai-fate-panel,dialog) {
         background:#f9fcfa; -webkit-backdrop-filter:none; backdrop-filter:none;
+      }
+    }
+    body.basic-chart-only :is(.panel,.hero-card,.report,.insight-card,.special-card,.mingpan-card,.ai-fate-panel,dialog) {
+      border-radius:18px;
+    }
+    body.basic-chart-only :is(.detail-box,.xipan-chip,.qimen-palace,.ai-fate-msg,.resolve-contact-qr) {
+      border-radius:12px;
+    }
+    body.basic-chart-only :is(#baziTool,#result,#basicAnalysisView,#basicResolveView,.layout,.basic-analysis-grid) {
+      background:transparent;
+    }
+    @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+      body.basic-chart-only :is(.panel,.hero-card,.report,.insight-card,.special-card,.mingpan-card,.ai-fate-panel,dialog),
+      body.basic-chart-only #fullChart {
+        background-color:rgba(250,255,252,.52);
+      }
+      body.basic-chart-only #baziBottomNav { background-color:rgba(250,255,252,.25); }
+    }
+    @media(prefers-reduced-transparency:reduce) {
+      body.basic-chart-only :is(.panel,.hero-card,.report,.insight-card,.special-card,.mingpan-card,.ai-fate-panel,dialog,#fullChart,#baziBottomNav) {
+        background:#f9fcfa;
       }
     }
   </style>
