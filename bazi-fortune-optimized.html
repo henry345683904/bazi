@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-word-colors-1";
+      const version = "20261215-site-chat-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14076,11 +14076,8 @@
       return hits;
     }
 
-    function renderBasicDisasterPrediction(ctx) {
-      const block = Array.from(document.querySelectorAll("#basicAnalysisView .basic-analysis-block"))
-        .find((item) => item.querySelector("h3")?.textContent.includes("灾祸"));
-      if (!block) return;
-      const content = block.querySelector(".analysis-content");
+    function renderBasicDisasterPrediction(ctx, content = document.querySelectorAll('#basicAnalysisView .analysis-content')[3]) {
+      if (!content) return;
       const hits = [];
       (ctx.lucks || []).forEach((luck) => {
         const affected = natalHeavenlyClashEarthlyClash(ctx, luck.pillar);
@@ -14239,8 +14236,7 @@
       return { power, changes: uniqueList(changes), tensions: uniqueList(tensions), killing: uniqueList(killing), excess, weak, absent, yang, climate, blocked };
     }
 
-    function renderBasicHealthPrediction(ctx) {
-      const content = document.querySelector("#basicAnalysisView .basic-analysis-block .analysis-content");
+    function renderBasicHealthPrediction(ctx, content = document.querySelector("#basicAnalysisView .basic-analysis-block .analysis-content")) {
       if (!content) return;
       const profile = buildNatalHealthProfile(ctx);
       const section = (title, lines) => `<details class="five-ghost-details"><summary>${title}</summary><div class="five-ghost-content">${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div></details>`;
@@ -14276,11 +14272,8 @@
       return uniqueList(matches);
     }
 
-    function renderBasicLovePrediction(ctx) {
-      const block = Array.from(document.querySelectorAll("#basicAnalysisView .basic-analysis-block"))
-        .find((item) => item.querySelector("h3")?.textContent.includes("感情"));
-      if (!block) return;
-      const content = block.querySelector(".analysis-content");
+    function renderBasicLovePrediction(ctx, content = document.querySelectorAll('#basicAnalysisView .analysis-content')[1]) {
+      if (!content) return;
       const dayStem = ctx.pillars[2].stem;
       const dayBranch = ctx.pillars[2].branch;
       const spouseGods = ctx.state.gender === "女" ? ["正官", "七杀"] : ["正财", "偏财"];
@@ -14412,11 +14405,8 @@
       return { wealthElement, vault, periods: periods.sort((a, b) => a.order - b.order).filter((period, index, list) => index === list.findIndex((item) => item.type === period.type && item.years === period.years && item.pillar === period.pillar)) };
     }
 
-    function renderBasicWealthPrediction(ctx) {
-      const block = Array.from(document.querySelectorAll("#basicAnalysisView .basic-analysis-block"))
-        .find((item) => item.querySelector("h3")?.textContent.includes("财运"));
-      if (!block) return;
-      const content = block.querySelector(".analysis-content");
+    function renderBasicWealthPrediction(ctx, content = document.querySelectorAll('#basicAnalysisView .analysis-content')[2]) {
+      if (!content) return;
       const result = buildFiveGhostWealth(ctx);
       const luResult = buildLuWealth(ctx);
       const strongResult = buildStrongWealth(ctx);
@@ -14437,10 +14427,7 @@
       content.innerHTML = `<details class="five-ghost-details"><summary>综合财运</summary><div class="five-ghost-content">${summaryParts.map((part) => `<p>${escapeHtml(part)}</p>`).join("")}<p><strong>18岁至70岁发财年份</strong></p>${comprehensivePeriods}</div></details><details class="five-ghost-details"><summary>五鬼运财</summary><div class="five-ghost-content"><p>月令${escapeHtml(ctx.pillars[1].branch)}顺数第四支为${escapeHtml(result.branch)}，本气十神为${escapeHtml(result.god)}。</p><p>${escapeHtml(result.text)}</p>${periods}</div></details><details class="five-ghost-details"><summary>禄神生财</summary><div class="five-ghost-content"><p>日主禄神为${escapeHtml(luResult.branch)}，禄神出现时收入、工作和赚钱机会增强。</p>${luPeriods}</div></details><details class="five-ghost-details"><summary>身旺财旺</summary><div class="five-ghost-content">${strongPeriods}</div></details>`;
     }
 
-    function renderWealthVaultPrediction(ctx) {
-      const block = Array.from(document.querySelectorAll("#basicAnalysisView .basic-analysis-block"))
-        .find((item) => item.querySelector("h3")?.textContent.includes("财运"));
-      const content = block?.querySelector(".analysis-content");
+    function renderWealthVaultPrediction(ctx, content = document.querySelectorAll('#basicAnalysisView .analysis-content')[2]) {
       if (!content) return;
       const result = buildWealthVaultPeriods(ctx);
       const periods = result.periods.length ? result.periods.map((period) => `<p><strong>${escapeHtml(`${period.type} ${period.pillar}`)}</strong>　${escapeHtml(period.age)}　${escapeHtml(period.years)}<br>${escapeHtml(period.reasons.join("；"))}。</p>`).join("") : "<p>18岁至70岁之间暂未发现财库被大运或流年冲开的阶段。</p>";
@@ -15084,7 +15071,8 @@
 
     <div class="ai-fate-chips" id="aiFateChips">
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我今年整体的运势走势，重点讲财运和事业。">今年运势</button>
-      <button class="ai-fate-chip" type="button" data-ai-prompt="请结合我的八字，分析我近三个月的感情走向，以及需要注意的地方。">感情运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="查看我的感情综合分析">感情运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="帮我起局找失物">失物起局</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请从我的八字五行喜忌出发，说说我适合从事什么方向的工作，以及财运上怎么把握。">财运事业</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我健康方面需要留意的脏腑和时段。">健康提醒</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="这个网站有哪些功能？我该怎么用它？">网站怎么用</button>
@@ -15098,7 +15086,7 @@
         </svg>
       </button>
     </div>
-    <div class="ai-fate-note">AI 依传统命理推演生成，仅供参考，不构成医疗、投资或人生决策建议。</div>
+    <div class="ai-fate-note">内容取自本站排盘，仅供参考，不构成医疗或投资建议。</div>
   </aside>
 
   <script>
@@ -15118,6 +15106,6 @@
       sendChart: true
     };
   </script>
-  <script src="ai-fate-chat.js?v=20261215-ai-flow-2&amp;release=bd741b5"></script>
+  <script src="ai-fate-chat.js?v=20261215-site-chat-1"></script>
 </body>
 </html>
