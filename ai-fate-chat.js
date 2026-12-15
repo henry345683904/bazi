@@ -1015,6 +1015,7 @@
 
   function clearThread() {
     state.searchChart = null;
+    state.lastTopic = null;
     state.messages = [];
     els.body.replaceChildren();
     greet();
@@ -1196,7 +1197,19 @@
   }
 
   async function requestReply() {
-    const q = latestUserText().replace(/[\s？?。！!]/g, '');
+    let q = latestUserText().replace(/[\s？?。！!]/g, '');
+    // Expand everyday and abbreviated questions without changing the source calculations.
+    if (/灾|劫难|劫数|凶险|凶年|危险|倒霉|出事|意外|事故|不顺|祸|有没有劫|有劫吗/.test(q)) q += '灾祸';
+    if (/^(?:我|我的)?(?:财|钱|财气|财如何|钱怎么样)$/.test(q)) q += '财运';
+    if (/婚恋|爱情|姻缘|恋情|另一半|结婚|分手|离婚/.test(q)) q += '感情';
+    if (/病|住院|生病|伤病|伤痛/.test(q)) q += '健康';
+    const topicScope = conversationScope();
+    if (/^(?:那|具体|再|继续|详细|说说|讲讲|什么|哪|几|会|有|怎么|何时)/.test(q) &&
+        /什么时候|哪年|几岁|何时|具体|详细|继续|再说|讲讲|怎么回事/.test(q) &&
+        !/灾祸|财运|感情|健康|失物|丢|找|大运|流月|流日/.test(q) &&
+        state.lastTopicScope === topicScope && state.lastTopic) q += state.lastTopic;
+    const topic = ['灾祸','财运','感情','健康'].find(t => q.includes(t));
+    if (topic) { state.lastTopic = topic; state.lastTopicScope = topicScope; }
     const scope = conversationScope();
     const follow = state.searchChart && state.searchScope === scope && /^(那|它|具体|大概|还|在|能|可以|有|会|附近|周围|什么|哪个|哪|几|多|方位|方向|状态|应期|时间|是不是|被|怎么|重新|再起)/.test(q) && /附近|周围|方位|方向|哪里|哪儿|状态|时间|时候|几时|应期|哪天|多久|能找|偷|拿走|损坏|重新起局|再起/.test(q);
     const lost = /失物|寻物|找东西|丢东西|丢失|遗失|遗落|不见了|不见啦|弄丢|丢了|掉了|找不到|找不着|忘在|落在哪|放哪|被偷|(?:钥匙|手机|钱包|耳机|戒指|证件|护照|项链|包包|手表|东西|物品).{0,8}(?:在哪|去哪里|丢|不见|找回)|\b(?:lost|misplaced|missing)\b/i.test(latestUserText()) && !/失去工作|丢了工作|工作丢了|失业|失踪|走失|找不到工作|找不到对象/.test(q);
