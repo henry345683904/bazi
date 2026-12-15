@@ -1269,6 +1269,26 @@
     return {text,tarot};
   }
 
+  function monthlyFortuneReply() {
+    const active=activeChartContext();
+    const ctx=active.ctx || (active.record && computeChartForState(active.record.state));
+    if(!ctx)return '请先生成命盘或选择常用八字，再查看本月运势。';
+    const now=beijingDateNow();
+    const pillars=qimenPillars(now);
+    const year=now.getFullYear()-Number(now<solarTermDate(now.getFullYear(),2,8));
+    const annual={year,pillar:pillars.year};
+    const luck=luckForDate(ctx,now);
+    const profile=dynamicStrengthProfile(ctx,now,{luck,year:annual});
+    const monthProfile={...profile,stack:{...profile.stack,
+      layers:profile.stack.layers.filter(l=>l.key!=='day').map(l=>l.key==='month'?{...l,pillar:pillars.month}:l),
+      day:null}};
+    const event=flowPeriodEvent(ctx,{date:now,periodKey:'month',pillar:pillars.month,dynamic:monthProfile});
+    const months=buildFlowMonths(annual,{...ctx,birthMeta:{...ctx.birthMeta,timezoneOffset:8}});
+    const selected=months.find(m=>now>=m.startDate && now<m.endDate);
+    const range=selected?`${dateText(selected.startDate)} 至 ${dateText(selected.endDate)}交节前（北京时间）`:'按北京时间当前节气月';
+    return `本月运势 · ${pillars.month.text}月\n${ctx.state.name || '命主'} · ${pillarText(luck)}大运 · ${pillars.year.text}年\n${range}\n\n${uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n')}`;
+  }
+
   function profileReply(q) {
     const active = activeChartContext();
     const ctx = active.ctx || (active.record && computeChartForState(active.record.state));
@@ -1314,6 +1334,10 @@
       return '我是Henry开发的运势小助手，帮你趋吉避凶，逢凶化吉。福生无量天尊，临兵斗者皆阵列前行。';
     }
     if(/今日运势|今天.*(运势|运气)|每日抽牌|今日塔罗|今天抽.*牌/.test(q))return dailyFortuneReply();
+    if(/本月运势|这个月.*(运势|运气)|本月.*(运势|运气)/.test(q)) {
+      state.lastRoute='bazi';state.routeScope=conversationScope();
+      return monthlyFortuneReply();
+    }
     if (/^(你好[呀啊哦嘛吗]?|您好|哈[喽啰]|嗨|在吗|早上好|下午好|晚上好|早安|晚安|hello|hi|hey)[~～，,]*$/i.test(q)) {
       state.lastRoute = 'general';
       state.routeScope = conversationScope();

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-solar-label-1";
+      const version = "20261216-month-shortcut-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -5309,6 +5309,7 @@
       "复制当前测算链接。": "Copy the current analysis link.",
       "已复制链接": "Link copied",
       "今日运势": "Today",
+      "本月运势": "This Month",
       "本周运势": "This Week",
       "本月运势": "This Month",
       "今年运势": "This Year",
@@ -15593,6 +15594,7 @@
 
     <div class="ai-fate-chips" id="aiFateChips">
       <button class="ai-fate-chip" type="button" data-ai-prompt="今日运势">今日运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="本月运势">本月运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我今年整体的运势走势，重点讲财运和事业。">今年运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="查看我的感情综合分析">感情运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="帮我起局找失物">失物起局</button>
@@ -15629,6 +15631,6 @@
     };
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
-  <script src="ai-fate-chat.js?v=20261216-solar-label-1"></script>
+  <script src="ai-fate-chat.js?v=20261216-month-shortcut-1"></script>
 </body>
 </html>
