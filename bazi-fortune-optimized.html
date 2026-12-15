@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261215-favorable-1";
+      const version = "20261215-favorable-custom-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -6395,27 +6395,18 @@
     function favorableElementProfile(dayElement, strength) {
       const i = elementCycle.indexOf(dayElement);
       if (i < 0 || !strength) return { elements: [], reason: "缺少强弱数据", provisional: true };
-      const supporters = [dayElement, elementCycle[(i + 4) % 5]];
+      const supporters = [elementCycle[(i + 4) % 5], dayElement];
       const draining = [elementCycle[(i + 1) % 5], elementCycle[(i + 2) % 5], elementCycle[(i + 3) % 5]];
-      const weak = ["偏弱", "身弱"].includes(strength.label);
-      const strong = ["偏旺", "身强"].includes(strength.label);
-      // A balanced label alone cannot establish a useful god. In particular, do
-      // not automatically recommend both resource and output to every chart.
-      if (!weak && !strong) {
-        return { elements: [], reason: strength.label === "中和"
-          ? "所选运年落在中和区间，扶抑不足以确定喜用；需另核调候、格局及合化条件。"
-          : "从格需要独立核验成格条件，不能只凭强弱比例确定喜用。",
-          provisional: true };
-      }
-      let candidates = weak ? supporters : draining;
-      const power = strength.elementPower;
-      if (power) {
-        // Rank only within the support/drain direction; scarce does not mean useful.
-        candidates = [...candidates].sort((a, b) => (power[a] || 0) - (power[b] || 0));
-      }
-      return { elements: candidates, reason: (weak ? "身弱，按扶抑取印比" : "身旺，按扶抑取食伤、财、官杀")
-        + (power ? "；方向内按所选大运流年后的五行分布排序" : "")
-        + "。这是扶抑参考，尚未独立定用神或核验调候。", provisional: true };
+      const weak = ["偏弱", "弱", "身弱", "从弱"].includes(strength.label);
+      const strong = ["偏旺", "偏强", "强", "身强", "从强", "从旺"].includes(strength.label);
+      const balanced = strength.label === "中和";
+      if (!weak && !strong && !balanced) return { elements: [], reason: "缺少有效强弱分类", provisional: true };
+      // Site owner's provisional rule. Display order is not a usefulness ranking.
+      return {
+        elements: weak ? supporters : strong ? [draining[2], draining[0], draining[1]] : draining,
+        reason: `按网站自定义规则：${weak ? "身弱取印比生扶" : strong ? "身强取官杀、食伤、财星泄耗克" : "中和暂取食伤、财星、官杀泄耗克"}；显示顺序不代表优先级。强弱只结合原局、大运、流年，不计流月流日。`,
+        provisional: true
+      };
     }
 
     function favorableElements(dayElement, strength) {
@@ -15328,6 +15319,6 @@
       sendChart: true
     };
   </script>
-  <script src="ai-fate-chat.js?v=20261215-favorable-1"></script>
+  <script src="ai-fate-chat.js?v=20261215-favorable-custom-1"></script>
 </body>
 </html>
