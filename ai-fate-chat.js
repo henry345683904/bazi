@@ -312,6 +312,19 @@
     return { kind: "saved", record: chosen, all: saved };
   }
 
+  function pageFlow(ctx) {
+    // readChart may wrap the live chart to add ten-god scores.
+    if (!ctx || typeof chartContext === 'undefined' || !chartContext || ctx.lucks !== chartContext.lucks) return null;
+    var luck = ctx.lucks?.[selectedLuck];
+    var year = ctx.flowYears?.[selectedYear];
+    if (!luck || !year || year.year !== luck.startYear + selectedYear) return null;
+    return { luck, year, month: ctx.flowMonths?.[selectedMonth], day: ctx.flowDays?.[selectedDay] };
+  }
+
+  function flowLabel(flow) {
+    return pillarText(flow.luck) + '大运 · ' + flow.year.year + '年' + pillarText(flow.year);
+  }
+
   function pillarText(p) {
     if (!p) return "";
     if (typeof p === "string") return p;
@@ -384,8 +397,8 @@
    */
   function buildLuckList(ctx) {
     if (!ctx || !Array.isArray(ctx.lucks) || !ctx.lucks.length) return "";
-    var today = new Date();
     var active = currentLuck(ctx);
+    var flow = pageFlow(ctx);
     var lines = [];
     for (var i = 0; i < ctx.lucks.length; i++) {
       var l = ctx.lucks[i];
@@ -398,6 +411,7 @@
       if (l.startDateText) bits.push("起" + l.startDateText);
       var line = "- " + text + (bits.length ? "：" + bits.join("、") : "");
       if (l === active) line += "  ★当前所走";
+      if (flow && l === flow.luck) line += "  【网页选中】";
       lines.push(line);
     }
     if (!lines.length) return "";
@@ -420,7 +434,7 @@
     var now = new Date();
     var yearPillarObj = null;
     try {
-      if (typeof yearPillar === "function") yearPillarObj = yearPillar(now);
+      if (typeof yearPillar === "function") yearPillarObj = yearPillar(now, ctx.birthMeta?.timezoneOffset);
     } catch (_) { yearPillarObj = null; }
     if (!yearPillarObj) return null;
     var dayStem = ctx.pillars[2].stem;
@@ -429,7 +443,7 @@
       if (typeof tenGod === "function") god = tenGod(dayStem, yearPillarObj.stem);
     } catch (_) { god = ""; }
     return {
-      year: now.getFullYear(),
+      year: now.getFullYear() - Number(now < solarTermDate(now.getFullYear(), 2, ctx.birthMeta?.timezoneOffset)),
       pillar: yearPillarObj,
       stemGod: god
     };
@@ -443,17 +457,18 @@
     if (!ctx) return "";
     try {
       if (typeof buildFlowMonths !== "function") return "";
-      var yi = currentYearInfo(ctx);
+      var flow = /今年|本年|现在/.test(latestUserText()) ? null : pageFlow(ctx);
+      var yi = flow ? flow.year : currentYearInfo(ctx);
       if (!yi) return "";
 
       var yearItem = { year: yi.year, pillar: yi.pillar };
       var months = buildFlowMonths(yearItem, ctx);
       if (!Array.isArray(months) || !months.length) return "";
 
-      var luck = currentLuck(ctx);
+      var luck = flow ? flow.luck : currentLuck(ctx);
       var dayStem = ctx.pillars[2].stem;
       var lines = [];
-      lines.push("当年流年：" + (yi.pillar.text || ""));
+      lines.push((flow ? "网页选中流年：" : "当年流年：") + yi.year + "年" + yi.pillar.text);
       if (yi.stemGod) lines.push("流年天干十神：" + yi.stemGod);
       if (luck) {
         var luckPillar = pillarText(luck);
@@ -774,6 +789,14 @@
     var hour = pillarText(ctx.pillars[3]);
     var four = [year, month, day, hour].filter(Boolean).join(" ");
     if (four) parts.push("四柱：" + four);
+    var flow = pageFlow(ctx);
+    if (flow) {
+      parts.push('【网页细盘选中】' + flowLabel(flow) + '，虚岁' + (flow.luck.startAge + selectedYear) + '岁');
+      parts.push('选中大运天干十神：' + tenGod(ctx.pillars[2].stem, flow.luck.pillar.stem));
+      if (flow.month && flow.day) parts.push('选中流月：' + pillarText(flow.month) + '，流日：' + dateText(flow.day.date) + ' ' + pillarText(flow.day));
+      parts.push('所选运年：' + document.getElementById('yearStrengthLabel').textContent + '，' + document.getElementById('selectedFlowFavorable').textContent);
+      parts.push('默认分析网页选中的大运、流年。明确问现在、今年时用实际当前运年，指定年份时按下列交运日期区分。禁止自行重排。');
+    }
 
     var who = [];
     if (st.name) who.push("姓名/称呼：" + st.name);
@@ -788,10 +811,10 @@
 
     if (ctx.dayElement) parts.push("日主五行：" + ctx.dayElement);
 
-    var strength = ctx.strength || ctx.baseStrength;
-    if (strength && strength.label) parts.push("日主强弱：" + strength.label);
+    var strength = ctx.baseStrength || ctx.strength;
+    if (strength && strength.label) parts.push("本命日主强弱：" + strength.label);
 
-    if (Array.isArray(ctx.favorable) && ctx.favorable.length) {
+    if (!flow && Array.isArray(ctx.favorable) && ctx.favorable.length) {
       parts.push("喜用五行：" + ctx.favorable.join("、"));
     }
 
@@ -832,7 +855,7 @@
       }
     }
 
-    if (ctx.currentYearStrengthLabel) {
+    if (!flow && ctx.currentYearStrengthLabel) {
       parts.push("本年度日主状态：" + ctx.currentYearStrengthLabel);
     }
 
@@ -848,7 +871,7 @@
     // 流年：当前年柱与十神，帮助分析当年运势
     try {
       if (typeof yearPillar === "function" && typeof tenGod === "function") {
-        var thisYear = yearPillar(new Date());
+        var thisYear = currentYearInfo(ctx)?.pillar;
         if (thisYear && thisYear.text) {
           var dayStem = ctx.pillars[2].stem;
           var yGod = tenGod(dayStem, thisYear.stem);
@@ -926,7 +949,8 @@
       var bits = [];
       if (st.name) bits.push(st.name);
       if (day) bits.push(day + "日");
-      if (ctx.dayElement) bits.push(ctx.dayElement + "日主");
+      var flow = pageFlow(ctx);
+      if (flow) bits.push(flowLabel(flow));
       els.subject.textContent = bits.length ? ("当前命盘：" + bits.join(" · ")) : "已读取当前命盘";
       syncSubjectBar();
       return;
@@ -1166,11 +1190,17 @@
         sourceLabel = "用户保存的常用八字档案「" + active.record.name + "」";
       }
     }
+    var question = latestUserText().replace(/[\s？?。！!]/g, '');
+    if (ctxForExtra?.lucks?.length && /^(?:请问|帮我看下)?(?:我|我的)?(?:大运|大运排列|大运列表|大运顺序|现在走什么大运|目前走什么大运|当前大运|选中的大运)$/.test(question)) {
+      var selection = pageFlow(ctxForExtra);
+      return Promise.resolve((selection ? '网页选中：' + flowLabel(selection) + '\n' : '') + '当前大运：' + pillarText(currentLuck(ctxForExtra)) + '\n' + buildLuckList(ctxForExtra));
+    }
     // 按问题意图追加细查内容：只追加被问到的部分，避免无谓的 token 消耗
     summary = appendIntentDetails(summary, ctxForExtra);
     // 奇门 / 数字模块是独立数据源，单独传，避免与八字命盘混在一起
     var moduleContext = buildModuleContext();
-    var history = state.messages.slice(-12).map(function (m) {
+    var scope = conversationScope();
+    var history = state.messages.filter(m => m.scope === scope).slice(-12).map(function (m) {
       return { role: m.role, content: m.content };
     });
 
@@ -1226,13 +1256,14 @@
     autoGrow();
 
     addMessage("user", content);
-    state.messages.push({ role: "user", content: content });
+    var scope = conversationScope();
+    state.messages.push({ role: "user", content: content, scope });
 
     var pending = addMessage("assistant", "");
 
     requestReply().then(function (reply) {
       pending.textContent = reply;
-      state.messages.push({ role: "assistant", content: reply });
+      if (pending.isConnected) state.messages.push({ role: "assistant", content: reply, scope });
     }).catch(function (err) {
       if (pending.parentNode) pending.parentNode.removeChild(pending);
       addMessage("system", err && err.message ? err.message : String(err), true);
@@ -1247,6 +1278,12 @@
   /* ------------------------------------------------------------------ */
   /* 打开 / 关闭                                                         */
   /* ------------------------------------------------------------------ */
+
+  function conversationScope() {
+    var active = activeChartContext();
+    var flow = pageFlow(active.ctx);
+    return JSON.stringify([active.kind, active.ctx?.state || active.record?.state, flow?.luck.startYear, flow?.year.year, flow?.month?.label, flow?.day?.date]);
+  }
 
   function openPanel() {
     state.open = true;
@@ -1431,8 +1468,7 @@
     var lastSignature = null;
     setInterval(function () {
       if (!state.open) return;
-      var ctx = readChart();
-      var sig = ctx ? [pillarText(ctx.pillars[0]), pillarText(ctx.pillars[1]), pillarText(ctx.pillars[2]), pillarText(ctx.pillars[3])].join() : "";
+      var sig = conversationScope();
       if (sig !== lastSignature && !state.busy) {
         lastSignature = sig;
         updateSubject();
