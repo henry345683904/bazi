@@ -1222,6 +1222,43 @@
     } finally {clearTimeout(timer)}
   }
 
+  function profileReply(q) {
+    const active = activeChartContext();
+    const ctx = active.ctx || (active.record && computeChartForState(active.record.state));
+    const asksAge = /多大|几岁|年龄|多少岁|周岁|虚岁/.test(q) && !/多大面积|多大尺寸|多大风险|退休年龄|法定年龄/.test(q);
+    const asksBirth = /生日|出生日期|哪年出生|几几年|什么时候出生|出生时间|几点出生/.test(q);
+    const asksIdentity = /我是谁|我叫什么|我的名字|我的姓名|我是男|我是女|我的性别|我的出生地|我在哪出生|我是什么生肖|我属什么|我的属相/.test(q);
+    if (!asksAge && !asksBirth && !asksIdentity) return null;
+    if (!ctx) return '目前没有选中的生日资料，请先生成命盘或选择一条常用记录，我就能读取年龄、生日等信息。';
+    const st = ctx.state;
+    const birth = ctx.birthMeta?.solarDateText || st.birthDate;
+    const [by,bm,bd] = birth.split('-').map(Number);
+    const parts = {};
+    new Intl.DateTimeFormat('en-CA',{timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(p=>parts[p.type]=p.value);
+    let year=Number(parts.year),month=Number(parts.month),day=Number(parts.day);
+    const explicit=q.match(/(19\d\d|20\d\d|21\d\d)年/);
+    if(explicit)year=Number(explicit[1]);
+    else if(/明年/.test(q))year++;
+    else if(/后年/.test(q))year+=2;
+    else if(/去年/.test(q))year--;
+    const age=year-by-Number(month<bm || month===bm && day<bd);
+    const label=st.name || '当前命主';
+    if(asksAge){
+      if(age<0)return `${label}的出生日期晚于所问日期，请核对生日。`;
+      return `${label}：截至${year}年${month}月${day}日，${age}周岁；按网页年份口径为${year-by+1}虚岁。\n阳历生日：${birth}。${month<bm || month===bm && day<bd?'这一年生日还没到。':'这一年生日已过（含当天）。'}\n周岁按是否过生日计算，网页大运和流年使用虚岁，两者不同。`;
+    }
+    const facts=[];
+    if(asksBirth)facts.push(`阳历出生：${birth} ${st.birthTime || ''}${st.calendar==='lunar'?'（已从农历换算）':''}`);
+    if(/我是谁|名字|姓名|叫什么/.test(q))facts.push(st.name?`姓名：${st.name}`:'这份命盘没有填写姓名。');
+    if(/性别|我是男|我是女/.test(q))facts.push(`资料中的性别：${st.gender || '未填写'}`);
+    if(/出生地|在哪出生/.test(q))facts.push(`填写的出生地：${st.city || '未填写'}`);
+    if(/生肖|属什么|属相/.test(q)){
+      const animals={子:'鼠',丑:'牛',寅:'虎',卯:'兔',辰:'龙',巳:'蛇',午:'马',未:'羊',申:'猴',酉:'鸡',戌:'狗',亥:'猪'};
+      facts.push(`网页按立春换年，年柱${ctx.pillars[0].text}对应${animals[ctx.pillars[0].branch]}。这是立春口径，与按农历春节计算可能不同。`);
+    }
+    return `${label}\n${facts.join('\n')}`;
+  }
+
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
     if (/^(你好[呀啊哦嘛吗]?|您好|哈[喽啰]|嗨|在吗|早上好|下午好|晚上好|早安|晚安|hello|hi|hey)[~～，,]*$/i.test(q)) {
@@ -1230,6 +1267,11 @@
       state.lastYear = null;
       state.lastTopic = null;
       return '你好！可以直接聊日常问题，也可以问网页里的八字分析。东西找不到了，也可以告诉我。';
+    }
+    const ageFollow=state.lastRoute==='profile' && state.routeScope===conversationScope() && /^(那|那么)?(明年|后年|去年|\d{4}年)(呢|多大|几岁)?$/.test(q);
+    if (/我|命主|周岁|虚岁|今年几岁|今年多大|明年几岁|明年多大/.test(q) || ageFollow) {
+      const answer=profileReply(ageFollow ? q+'我多大' : q);
+      if(answer){state.lastRoute='profile';state.routeScope=conversationScope();return answer;}
     }
     // Expand everyday and abbreviated questions without changing the source calculations.
     if (/灾|劫难|劫数|凶险|凶年|危险|倒霉|出事|意外|事故|不顺|祸|有没有劫|有劫吗/.test(q)) q += '灾祸';
