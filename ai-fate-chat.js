@@ -1014,6 +1014,7 @@
   }
 
   function clearThread() {
+    state.lastYear = null;
     state.searchChart = null;
     state.lastTopic = null;
     state.messages = [];
@@ -1196,6 +1197,31 @@
     return groups.map(d => reportLines(d.outerHTML).join('\n')).join('\n\n') || `本站此盘未列出${title || '该项'}。`;
   }
 
+  async function generalReply() {
+    mergeConfig();
+    if (!CONFIG.endpoint) return '通用聊天服务尚未连接，本站排盘与寻物仍可使用。';
+    const scope = conversationScope();
+    const currentMessage = state.messages[state.messages.length-1];
+    if (currentMessage?.role === 'user') currentMessage.route='general';
+    const messages = state.messages.filter(m => m.scope === scope && m.route === 'general').slice(-16).map(({role,content})=>({role,content}));
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),45000);
+    try {
+      const response = await fetch(CONFIG.endpoint, {
+        method:'POST', headers:{'Content-Type':'application/json',...CONFIG.headers},
+        signal:controller.signal,
+        body:JSON.stringify({mode:'general',messages,chart:'',
+          site:siteInfoText(),extra:'【普通聊天模式】这是八字以外的普通问题或连续追问，不需要用户提供生日。直接回答问题，结合对话上下文，不要要求排盘，不要引入命理。没有实时检索能力时不得假装知道最新资讯。'})
+      });
+      const text = await response.text();
+      let data; try {data=JSON.parse(text)}catch(_){data={reply:text}}
+      if (!response.ok) throw new Error(data.error || `聊天服务暂不可用（${response.status}）`);
+      const reply=extractReply(data);
+      if (!reply) throw new Error('聊天服务暂未返回内容，请重试。');
+      return reply;
+    } finally {clearTimeout(timer)}
+  }
+
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
     // Expand everyday and abbreviated questions without changing the source calculations.
@@ -1204,6 +1230,12 @@
     if (/婚恋|爱情|姻缘|恋情|另一半|结婚|分手|离婚/.test(q)) q += '感情';
     if (/病|住院|生病|伤病|伤痛/.test(q)) q += '健康';
     const topicScope = conversationScope();
+    const continuation = /^(那|那么|再|继续|详细|具体|还有|为什么|怎么|哪|什么|会|能|说说|讲讲|解释|分别|每个)/.test(q);
+    const explicitTopic = /八字|命盘|排盘|大运|流年|流月|流日|运势|喜用|身强|身弱|旺衰|五行|性格|格局|十神|神煞|财运|感情|健康|灾祸|灾煞|生死劫|七杀|天克地冲|五鬼|禄神|财库|桃花|姻缘|婚姻|事业运/.test(q);
+    const shortFollow=/^(那|那么|再|请|具体|详细|继续|还有|说说|讲讲|解释|分别|每个|为什么|怎么回事|哪个月|几月|哪年|几岁|什么时候|何时|会怎样|会如何|财运|感情|健康|工作|事业|上半年|下半年|全年|后年|明年|今年|去年|呢|怎样|怎么样|如何|重点|展开|一点|一些|好吗|好不好|有吗|什么|哪个|最|的|是|好|不好|？|\d+年?)+$/.test(q);
+    const isBazi = explicitTopic || (/今年|明年|后年|去年|\d{4}年/.test(q) && /如何|怎么样|运|财|感情|工作/.test(q)) ||
+      (shortFollow && state.lastRoute === 'bazi' && state.routeScope === topicScope);
+    if (state.routeScope !== topicScope) {state.lastYear=null;state.lastTopic=null}
     if (/^(?:那|具体|再|继续|详细|说说|讲讲|什么|哪|几|会|有|怎么|何时)/.test(q) &&
         /什么时候|哪年|几岁|何时|具体|详细|继续|再说|讲讲|怎么回事/.test(q) &&
         !/灾祸|财运|感情|健康|失物|丢|找|大运|流月|流日/.test(q) &&
@@ -1222,19 +1254,23 @@
       return searchReply(state.searchChart, q, follow && !lost && !findItem);
     }
     state.searchChart = null;
-    if (/网站|怎么用|如何使用|操作说明/.test(q)) return siteInfoText();
+    if (/本站|这个网站|网站怎么用|操作说明/.test(q)) return siteInfoText();
     if (/手机号|号码预测|数字预测/.test(q)) return readPhoneInsight() || '本站尚未生成号码报告。';
     if (QIMEN_WORD.test(q) || /应期/.test(q)) {
       const chart = (!/起局/.test(q) && readQimenChart()) || buildQimenChart(beijingDateNow());
       return [chart.timeText, chart.dun + chart.ju + '局', ...chart.roleAnalysis.daily.slice(0,3), ...reportLines(qimenTimingText(chart))].join('\n');
     }
+    state.routeScope=topicScope;
+    state.lastRoute=isBazi?'bazi':'general';
+    if (!isBazi) {state.lastYear=null;state.lastTopic=null;return generalReply()}
     const active = activeChartContext();
     const ctx = active.ctx || (active.record && computeChartForState(active.record.state));
     if (!ctx) return '请先生成命盘或选择已保存的八字。寻物可直接问“我的钥匙丢了”。';
     const flow = pageFlow(ctx);
     const parts = [];
     const yearMatch = q.match(/(19\d\d|20\d\d|21\d\d)年?/);
-    const year = yearMatch ? Number(yearMatch[1]) : /今天|今年|本年|现在|当前|明年|去年/.test(q) ? currentYearInfo(ctx).year + (/明年/.test(q) ? 1 : /去年/.test(q) ? -1 : 0) : null;
+    const year = yearMatch ? Number(yearMatch[1]) : /今天|今年|本年|现在|当前|明年|去年|后年/.test(q) ? new Date().getFullYear() + (/后年/.test(q)?2:/明年/.test(q) ? 1 : /去年/.test(q) ? -1 : 0) : continuation ? state.lastYear : null;
+    if (year) state.lastYear=year;
     const date = year ? (year === currentYearInfo(ctx).year ? new Date() : new Date(year,6,1,12)) : flow?.day?.date || new Date();
     const luck = !year && flow ? flow.luck : luckForDate(ctx,date);
     const annual = !year && flow ? flow.year : {year:year || currentYearInfo(ctx).year,pillar:ganzhi((year || currentYearInfo(ctx).year)-1984)};
@@ -1260,11 +1296,25 @@
       const daily = /流日|今天/.test(q);
       const when = /今天/.test(q) ? new Date() : date;
       const pillar = daily ? dayPillar(when) : annual.pillar;
-      const event = flowPeriodEvent(ctx,{date:when,periodKey:daily?'day':'year',pillar,dynamic});
-      parts.push((daily ? dateText(when)+' '+pillar.text+'日\n':'') + uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
+      if (daily) {
+        const event = flowPeriodEvent(ctx,{date:when,periodKey:'day',pillar,dynamic});
+        parts.push(dateText(when)+' '+pillar.text+'日\n'+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
+      } else {
+        const halves=/只.*上半年|上半年/.test(q)&&!/全年|下半年/.test(q)?[0]:/下半年/.test(q)&&!/全年|上半年/.test(q)?[6]:[0,6];
+        parts.push('全年流年分析（公历1–6月、7–12月；以立春换流年）');
+        for (const month of halves) {
+          const anchor=new Date(annual.year,month,15,12);
+          const actualYear=yearPillar(anchor,ctx.birthMeta?.timezoneOffset);
+          const actualLuck=luckForDate(ctx,anchor);
+          const profile=dynamicStrengthProfile(ctx,anchor,{luck:actualLuck,year:{year:annual.year,pillar:actualYear}});
+          const event=flowPeriodEvent(ctx,{date:anchor,periodKey:'year',pillar:actualYear,dynamic:profile});
+          parts.push(`${month===0?'上半年（1–6月）':'下半年（7–12月）'} · ${pillarText(actualLuck)}大运\n`+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
+        }
+      }
     }
     if (!parts.length && /八字|四柱|命盘|排盘/.test(q)) parts.push(ctx.pattern.name,buildLuckList(ctx));
-    return parts.length ? [header,...parts].join('\n\n') : '本站没有匹配到这项分析。可以具体问大运、财运、感情、健康、性格或奇门寻物。';
+    if (!parts.length && continuation) return [header,'本站已有分析：',reportCategoryModel('overview',ctx).items?.join('\n') || buildLuckList(ctx)].join('\n\n');
+    return parts.length ? [header,...parts].join('\n\n') : generalReply();
   }
 
   function send(text) {
@@ -1284,7 +1334,7 @@
 
     requestReply().then(function (reply) {
       pending.textContent = reply;
-      if (pending.isConnected) state.messages.push({ role: "assistant", content: reply, scope });
+      if (pending.isConnected) state.messages.push({ role: "assistant", content: reply, scope, route:state.lastRoute });
     }).catch(function (err) {
       if (pending.parentNode) pending.parentNode.removeChild(pending);
       addMessage("system", err && err.message ? err.message : String(err), true);

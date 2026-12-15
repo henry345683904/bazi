@@ -168,7 +168,9 @@ function buildUpstreamMessages(
   siteText: string,
   extraText: string,
   messages: ChatMessage[],
+  general = false,
 ) {
+  if (general) return [{role:"system",content:"你是友好、实用的中文聊天助手。回答用户的普通问题，支持连续追问。无需出生资料，不要主动引入八字。没有联网工具，不要编造实时资讯。保持简洁，按用户要求展开。"},...messages];
   const system = [SYSTEM_PROMPT];
   if (chartText) {
     system.push("", "【命主命盘】", chartText);
@@ -256,7 +258,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const body = {
     model: modelName(),
-    messages: buildUpstreamMessages(chartText, siteText, extraText, messages),
+    messages: buildUpstreamMessages(chartText, siteText, extraText, messages, payload.mode === "general"),
     temperature: 0.8,
     max_tokens: 900,
     stream: false,
