@@ -1224,6 +1224,13 @@
 
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
+    if (/^(你好[呀啊哦嘛吗]?|您好|哈[喽啰]|嗨|在吗|早上好|下午好|晚上好|早安|晚安|hello|hi|hey)[~～，,]*$/i.test(q)) {
+      state.lastRoute = 'general';
+      state.routeScope = conversationScope();
+      state.lastYear = null;
+      state.lastTopic = null;
+      return '你好！可以直接聊日常问题，也可以问网页里的八字分析。东西找不到了，也可以告诉我。';
+    }
     // Expand everyday and abbreviated questions without changing the source calculations.
     if (/灾|劫难|劫数|凶险|凶年|危险|倒霉|出事|意外|事故|不顺|祸|有没有劫|有劫吗/.test(q)) q += '灾祸';
     if (/^(?:我|我的)?(?:财|钱|财气|财如何|钱怎么样)$/.test(q)) q += '财运';
@@ -1342,7 +1349,7 @@
       state.busy = false;
       els.send.disabled = false;
       scrollToBottom();
-      els.input.focus();
+      if (state.open && !window.matchMedia('(pointer: coarse)').matches) els.input.focus();
     });
   }
 
@@ -1370,7 +1377,10 @@
     // 面板盖住气泡时先隐藏气泡，收起后再回来
     els.bubble.style.opacity = "0";
     els.bubble.style.pointerEvents = "none";
-    setTimeout(function () { if (state.open) els.input.focus(); }, 60);
+    els.close.focus({ preventScroll: true });
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      setTimeout(function () { if (state.open) els.input.focus(); }, 60);
+    }
   }
 
   function closePanel() {
