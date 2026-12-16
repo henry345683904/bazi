@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-wealth-fallback-1";
+      const version = "20261217-record-edit-prefill-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14478,7 +14478,7 @@
         row.append(button);
         const actions = [
           [state._pinned ? "取消置顶" : "置顶常用", "pin", () => writeBasicRecords(readBasicRecords().map((r) => r._id === state._id ? { ...r, _pinned: !r._pinned } : r))],
-          ["编辑", "pencil", () => { editingBasicRecordId = state._id; applyState(state); setBaziView("home", true, true); document.getElementById("name").focus(); showToast("修改资料后点击生成报告保存"); }],
+          ["编辑", "pencil", () => { editingBasicRecordId = state._id; applyState(profile); setBaziView("home", true, true); document.getElementById("name").focus(); showToast("修改资料后点击生成报告保存"); }],
           ["删除", "trash-2", () => { if (editingBasicRecordId === state._id) editingBasicRecordId = null; writeBasicRecords(readBasicRecords().filter((r) => r._id !== state._id)); }]
         ];
         actions.forEach(([label, icon, action]) => {
