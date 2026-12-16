@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-month-concise-1";
+      const version = "20261216-tarot-art-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4320,15 +4320,16 @@
     }
     #aiFatePanel .daily-tarot-card {
       display:flex; flex-direction:column; align-items:center; justify-content:center;
-      width:124px; height:174px; margin:0 auto 14px; padding:14px 8px;
+      width:164px; max-width:100%; box-sizing:border-box; margin:0 auto 14px; padding:8px;
       border:1px solid #ffffffdf; border-radius:14px; color:#215d47;
       background:linear-gradient(150deg,#ffffff70,#bee5d350);
       box-shadow:inset 0 0 0 5px #ffffff20,0 5px 16px #143f3015;
       white-space:normal; text-align:center;
     }
-    #aiFatePanel .daily-tarot-card svg { width:32px;height:32px; margin-bottom:18px; stroke-width:1.2; }
-    #aiFatePanel .daily-tarot-card strong { font-size:19px; }
-    #aiFatePanel .daily-tarot-card small { font-size:10px; margin-top:12px; }
+    #aiFatePanel .daily-tarot-art { display:block; width:100%; height:auto; aspect-ratio:180/312; object-fit:contain; border-radius:6px; background:#fff; }
+    #aiFatePanel .daily-tarot-art[hidden] { display:none; }
+    #aiFatePanel .daily-tarot-card strong { font-size:17px; line-height:1.4; margin-top:8px; }
+    #aiFatePanel .daily-tarot-card small { font-size:10px; margin-top:3px; }
     #aiFateBubble { isolation:isolate; }
     #aiFateBubble::after {
       content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
@@ -15632,6 +15633,6 @@
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
   <script src="monthly-video-reference.js?v=20261216-month-concise-1"></script>
-  <script src="ai-fate-chat.js?v=20261216-month-concise-1"></script>
+  <script src="ai-fate-chat.js?v=20261216-tarot-art-1"></script>
 </body>
 </html>

@@ -1478,11 +1478,15 @@
         const card=document.createElement('div');
         card.className='daily-tarot-card';
         card.setAttribute('aria-label','今日塔罗：'+reply.tarot.name);
-        const icon=document.createElement('i');icon.dataset.lucide='sparkles';
+        const image=document.createElement('img');
+        image.className='daily-tarot-art';
+        image.alt=reply.tarot.name+'塔罗牌面';
+        image.width=180;image.height=312;
+        image.src='tarot/major-'+String(reply.tarot.index).padStart(2,'0')+'.jpg';
+        image.addEventListener('error',function(){image.hidden=true;});
         const name=document.createElement('strong');name.textContent=reply.tarot.name;
         const note=document.createElement('small');note.textContent='大阿卡那 · 正位';
-        card.append(icon,name,note);pending.prepend(card);
-        if(window.lucide?.createIcons)window.lucide.createIcons();
+        card.append(image,name,note);pending.prepend(card);
       }
       if(reply.monthlySource) {
         const link=document.createElement('a');
