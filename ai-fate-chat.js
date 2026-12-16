@@ -1286,7 +1286,16 @@
     const months=buildFlowMonths(annual,{...ctx,birthMeta:{...ctx.birthMeta,timezoneOffset:8}});
     const selected=months.find(m=>now>=m.startDate && now<m.endDate);
     const range=selected?`${dateText(selected.startDate)} 至 ${dateText(selected.endDate)}交节前（北京时间）`:'按北京时间当前节气月';
-    return `本月运势 · ${pillars.month.text}月\n${ctx.state.name || '命主'} · ${pillarText(luck)}大运 · ${pillars.year.text}年\n${range}\n\n${uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n')}`;
+    const reference=window.MyFateMonthlyVideo?.resolve(pillars.year.text,pillars.month.text,ctx.pillars[2].stem,profile.current.label);
+    if(reference) {
+      const useful=favorableElements(ctx.dayElement,profile.current);
+      const sections=reference.sections.filter(s=>!s.text.includes('且喜金水') || useful.includes('金')&&useful.includes('水'));
+      return {
+        text:`本月运势 · ${pillars.month.text}月\n${ctx.state.name || '命主'} · ${ctx.pillars[2].stem}日主（视频${reference.group.stems.join('')}合讲）\n${range}\n\n${sections.map(s=>`${s.label}：${s.text}`).join('\n\n')}\n\n来源：你提供的月运视频字幕摘要。按原讲解保留条件，并非针对个人的确定预测；中和时不套用身强或身弱专属结论。`,
+        monthlySource:{videoId:reference.entry.source.videoId,seconds:reference.group.start}
+      };
+    }
+    return `本月运势 · ${pillars.month.text}月\n${ctx.state.name || '命主'} · ${pillarText(luck)}大运 · ${pillars.year.text}年\n${range}\n\n本月该日主尚未导入视频讲解。以下为本站算法分析，不是视频内容：\n${uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n')}`;
   }
 
   function profileReply(q) {
@@ -1475,6 +1484,14 @@
         const note=document.createElement('small');note.textContent='大阿卡那 · 正位';
         card.append(icon,name,note);pending.prepend(card);
         if(window.lucide?.createIcons)window.lucide.createIcons();
+      }
+      if(reply.monthlySource) {
+        const link=document.createElement('a');
+        link.href=`https://www.youtube.com/watch?v=${encodeURIComponent(reply.monthlySource.videoId)}&t=${reply.monthlySource.seconds}s`;
+        link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent='查看对应日主的视频片段';
+        link.style.cssText='display:block;margin-top:12px;color:inherit;text-decoration:underline';
+        pending.append(link);
       }
       if (pending.isConnected) state.messages.push({ role: "assistant", content: text, scope, route:state.lastRoute });
     }).catch(function (err) {
