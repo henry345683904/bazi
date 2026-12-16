@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261217-record-edit-prefill-1";
+      const version = "20261217-strength-baseline-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -12166,6 +12166,11 @@
 
       const base = ctx.baseStrength || ctx.natalStrength || ctx.strength;
       let current = strengthFromPower(selfElement, power, rootShock);
+      // Preserve natal season/root corrections; apply only the luck/year power change.
+      const natalPower = strengthFromPower(selfElement, ctx.counts);
+      if (base && Number.isFinite(base.value)) {
+        current = { ...current, ...strengthFromValue(Math.max(0, Math.min(1, base.value + current.value - natalPower.value))) };
+      }
       const flowBalance = strengthStack.layers.reduce((balance, layer) => {
         const layerElements = [stemElement[layer.pillar.stem], branchElement[layer.pillar.branch]]
           .concat((hiddenStems[layer.pillar.branch] || []).map((stem) => stemElement[stem]));
@@ -13443,7 +13448,7 @@
         <div class="meta">
           <span class="tag">取格：${escapeHtml(pattern.stem)}</span>
           <span class="tag">本命：${escapeHtml(ctx.baseStrength?.label || ctx.strength.label)}</span>
-          <span class="tag">本年：${escapeHtml(ctx.currentYearStrengthLabel || simpleStrengthLabel(ctx, new Date(new Date().getFullYear(), 0, 1, 12)))}</span>
+          <span class="tag">本年：${escapeHtml(ctx.currentYearStrengthLabel || simpleStrengthLabel(ctx, new Date()))}</span>
           <span class="tag" id="selectedFlowFavorable" title="扶抑参考；中和及未核准从格不自动定喜用，不计流月流日">喜用${ctx.favorable.length ? `参考：${escapeHtml(ctx.favorable.join("、"))}` : "：待定"}</span>
         </div>
         ${dayPillarPersonality(ctx)}
@@ -15116,7 +15121,7 @@
       ctx.lucks = buildLuckCycles(ctx);
       ctx.dynamicStrength = dynamicStrengthProfile(ctx, new Date());
       ctx.strength = ctx.dynamicStrength.current;
-      ctx.currentYearStrengthLabel = simpleStrengthLabel(ctx, new Date(new Date().getFullYear(), 0, 1, 12));
+      ctx.currentYearStrengthLabel = simpleStrengthLabel(ctx, new Date());
       ctx.favorable = favorableElements(dayElement, ctx.strength);
       ctx.pattern = buildPattern(ctx);
       chartContext = ctx;
