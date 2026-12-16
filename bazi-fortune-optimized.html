@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261216-tarot-art-1";
+      const version = "20261216-wealth-fallback-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -10472,8 +10472,11 @@
       const strongest = mainPeriods
         .filter((period) => period.score >= (period.type === "大运" ? 5 : 4))
         .sort((a, b) => Number.parseInt(a.age, 10) - Number.parseInt(b.age, 10) || b.score - a.score);
+      const fallbackLucks = strongest.some((period) => period.type === "流年") ? [] : mainPeriods
+        .filter((period) => period.type === "大运" && period.signals.some((signal) => ["五鬼运财大运", "禄神大运"].includes(signal)))
+        .sort((a, b) => Number.parseInt(a.age, 10) - Number.parseInt(b.age, 10));
       const lateStrongest = latePeriods.sort((a, b) => b.score - a.score).slice(0, 4);
-      return { level, baseScore, baseReasons, strongest, lateStrongest, ghost, lu, strong, evaluatedYears: mainPeriods.filter(p => p.type === "流年").length };
+      return { level, baseScore, baseReasons, strongest, fallbackLucks, lateStrongest, ghost, lu, strong, evaluatedYears: mainPeriods.filter(p => p.type === "流年").length };
     }
 
     function reportCategoryModel(category, ctx) {
@@ -14940,8 +14943,10 @@
         : "<p>当前大运和流年中未出现五鬼运财地支。</p>";
       const luPeriods = luResult.periods.length ? luResult.periods.map((period) => `<p><strong>${period.type} ${period.pillar}</strong>　${period.age}　${period.years}</p>`).join("") : "<p>当前大运和流年中未出现禄神地支。</p>";
       const strongPeriods = strongResult.periods.length ? strongResult.periods.map((period) => `<p><strong>${period.type} ${period.pillar}</strong>　${period.age}　${period.years}<br>${escapeHtml(period.effects.join("；") || "财星能量稳定增强")}</p>`).join("") : strongResult.strong ? "<p>身强但当前大运、流年天干未出现正财或偏财。</p>" : "<p>本命身强条件未满足，暂不列入身旺财旺。</p>";
-      const comprehensivePeriods = comprehensive.strongest.length
-        ? comprehensive.strongest.map((period) => `<p><strong>${period.type} ${escapeHtml(period.pillar.text)}</strong>　${escapeHtml(period.age)}　${escapeHtml(period.years)}<br><span>财富能量${period.score.toFixed(1)}分：${escapeHtml(period.signals.join("、"))}${period.effects.length ? `；${escapeHtml(period.effects.join("、"))}` : ""}</span></p>`).join("")
+      const displayedPeriods = comprehensive.strongest.concat(comprehensive.fallbackLucks.filter((period) => !comprehensive.strongest.includes(period)))
+        .sort((a, b) => Number.parseInt(a.age, 10) - Number.parseInt(b.age, 10));
+      const comprehensivePeriods = displayedPeriods.length
+        ? displayedPeriods.map((period) => `<p><strong>${period.type} ${escapeHtml(period.pillar.text)}</strong>　${escapeHtml(period.age)}　${escapeHtml(period.years)}<br><span>财富能量${period.score.toFixed(1)}分：${escapeHtml(period.signals.join("、"))}${period.effects.length ? `；${escapeHtml(period.effects.join("、"))}` : ""}</span></p>`).join("")
         : "<p>18岁至70岁之间暂未发现明显发财年份。</p>";
       const summaryParts = [
         `财富等级：${comprehensive.level}。${comprehensive.baseReasons.join("；")}。${ctx.pillars[2].stem === "丁" ? "丁火日主不论身强身弱，均按可承财处理。" : ""}`,
