@@ -1411,27 +1411,26 @@
     };
     const scores={};
     const add=(stem,weight)=>{const god=tenGod(dayStem,stem);scores[god]=(scores[god]||0)+weight;};
-    // Both halves retain stem and branch influence, but their leading weights differ.
-    add(annual.pillar.stem,month===0?0.7:0.3);
     const roots=hiddenStems[annual.pillar.branch]||[];
-    roots.forEach((stem,index)=>add(stem,(month===0?0.3:0.7)*([0.65,0.25,0.1][index]||0.1)));
+    // Half-year topics stay with their own source; interactions adjust only its strength.
+    const activeStems=month===0?[annual.pillar.stem]:roots;
+    activeStems.forEach((stem,index)=>add(stem,month===0?1:([0.65,0.25,0.1][index]||0.1)));
     const changes=interactions.filter(item=>item.target.key==='year'&&['合','刑','冲','破','害'].includes(item.type));
     const transforms=profile.combineEffects.filter(item=>item.target?.key==='year'||item.base?.key==='year');
     const visible=ctx.pillars.concat(luck.pillar,annual.pillar).map(p=>stemElement[p.stem]);
     transforms.forEach(item=>{
       const element=elementParts(item.element)[0];
-      const stem=stems.find(stem=>stemElement[stem]===element&&stems.indexOf(stem)%2===stems.indexOf(dayStem)%2);
-      if(stem)add(stem,visible.includes(element)?0.35:0.2);
+      activeStems.filter(stem=>stemElement[stem]===element).forEach(stem=>add(stem,visible.includes(element)?0.35:0.2));
     });
     const ranked=Object.keys(scores).sort((a,b)=>scores[b]-scores[a]);
-    const lines=ranked.filter(god=>scores[god]>=0.15).slice(0,3).map(god=>texts[god]).filter(Boolean);
+    const lines=ranked.filter(god=>scores[god]>0).slice(0,3).map(god=>texts[god]).filter(Boolean);
     const lu=buildLuWealth(ctx).branch;
-    if(annual.pillar.branch===lu){
+    if(month!==0&&annual.pillar.branch===lu){
       const selfPenalty=changes.some(item=>item.type==='刑'&&item.baseBranch===lu);
       const guided=visible.includes(branchElement[lu]);
       lines.unshift(selfPenalty?`禄神能量加强（${lu}${lu}自刑${guided?'，天干有引化':''}），财运好`:'流年带禄神，财运好');
     }
-    if(annual.pillar.branch===buildFiveGhostWealth(ctx).branch){
+    if(month!==0&&annual.pillar.branch===buildFiveGhostWealth(ctx).branch){
       const god=tenGod(dayStem,roots[0]);
       lines.unshift('五鬼运财，'+fiveGhostWealthText(god).replace(/^.*?：/,'').replace(/。$/,''));
     }
