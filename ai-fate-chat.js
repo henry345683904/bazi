@@ -1465,7 +1465,8 @@
     const luck = !year && flow ? flow.luck : luckForDate(ctx,date);
     const annual = !year && flow ? flow.year : {year:year || currentYearInfo(ctx).year,pillar:ganzhi((year || currentYearInfo(ctx).year)-1984)};
     const dynamic = dynamicStrengthProfile(ctx,date,{luck,year:annual});
-    const header = `${ctx.state.name || '命主'} · ${ctx.pillars.map(pillarText).join(' ')}\n${flowLabel({luck,year:annual})}`;
+    const annualQuestion=Boolean(year)&&!/大运|起运|交运/.test(q);
+    const header = `${ctx.state.name || '命主'} · ${ctx.pillars.map(pillarText).join(' ')}\n${annualQuestion?`${annual.year}年 · ${annual.pillar.text}流年`:flowLabel({luck,year:annual})}`;
     if (/大运|起运|交运/.test(q)) parts.push(buildLuckList(ctx));
     if (/格局|什么格/.test(q)) parts.push(ctx.pattern.name + ' · ' + ctx.pattern.god);
     if (/性格|脾气/.test(q)) parts.push(reportLines(dayPillarPersonality(ctx)).join('\n'));
@@ -1491,11 +1492,9 @@
         parts.push(dateText(when)+' '+pillar.text+'日\n'+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
       } else {
         const halves=/只.*上半年|上半年/.test(q)&&!/全年|下半年/.test(q)?[0]:/下半年/.test(q)&&!/全年|上半年/.test(q)?[6]:[0,6];
-        parts.push('今年运势');
+        parts.push(`${annual.year}年运势`);
         for (const month of halves) {
-          const anchor=new Date(annual.year,month===0?3:9,15,12);
-          const actualLuck=luckForDate(ctx,anchor);
-          parts.push(`${month===0?'上半年':'下半年'} · ${pillarText(actualLuck)}大运\n`+conciseAnnualHalf(ctx,annual,month));
+          parts.push(`${month===0?'上半年':'下半年'}\n`+conciseAnnualHalf(ctx,annual,month));
         }
       }
     }
