@@ -1334,6 +1334,62 @@
     return `${label}\n${facts.join('\n')}`;
   }
 
+  function conciseAnnualHalf(ctx, annual, month) {
+    const date=new Date(annual.year,month===0?3:9,15,12);
+    const luck=luckForDate(ctx,date);
+    const profile=dynamicStrengthProfile(ctx,date,{luck,year:annual});
+    const layers=profile.stack.layers.filter(layer=>['luck','year'].includes(layer.key));
+    const stack={layers};
+    const interactions=flowBranchInteractions(ctx,stack);
+    const dayStem=ctx.pillars[2].stem;
+    const female=ctx.state.gender==='女';
+    const texts={
+      劫财:'消费多、花钱多'+(female?'':'，夫妻关系容易起争执'),
+      比肩:'跟朋友亲人相聚、合作',
+      食神:'吃好玩好，有福气，容易胖',
+      正财:'财运好'+(female?'':'，夫妻运、异性缘转好'),
+      偏财:'财运好'+(female?'':'，夫妻运、异性缘转好'),
+      七杀:'受伤和疾病风险增加，容易遇到领导或公检法方面的压力'+(female?'，情人、桃花信号增强':''),
+      正印:'有爱心，愿意照顾别人',
+      伤官:'有上进心，也容易有口舌'+(female?'，容易责骂丈夫':''),
+      偏印:'学习增加，也容易不开心',
+      正官:'官运、职位发展较好'
+    };
+    const scores={};
+    const add=(stem,weight)=>{const god=tenGod(dayStem,stem);scores[god]=(scores[god]||0)+weight;};
+    // Both halves retain stem and branch influence, but their leading weights differ.
+    add(annual.pillar.stem,month===0?0.7:0.3);
+    const roots=hiddenStems[annual.pillar.branch]||[];
+    roots.forEach((stem,index)=>add(stem,(month===0?0.3:0.7)*([0.65,0.25,0.1][index]||0.1)));
+    const changes=interactions.filter(item=>item.target.key==='year'&&['合','刑','冲','破','害'].includes(item.type));
+    const transforms=profile.combineEffects.filter(item=>item.target?.key==='year'||item.base?.key==='year');
+    const visible=ctx.pillars.concat(luck.pillar,annual.pillar).map(p=>stemElement[p.stem]);
+    transforms.forEach(item=>{
+      const element=elementParts(item.element)[0];
+      const stem=stems.find(stem=>stemElement[stem]===element&&stems.indexOf(stem)%2===stems.indexOf(dayStem)%2);
+      if(stem)add(stem,visible.includes(element)?0.35:0.2);
+    });
+    const ranked=Object.keys(scores).sort((a,b)=>scores[b]-scores[a]);
+    const lines=ranked.filter(god=>scores[god]>=0.15).slice(0,3).map(god=>texts[god]).filter(Boolean);
+    const lu=buildLuWealth(ctx).branch;
+    if(annual.pillar.branch===lu){
+      const selfPenalty=changes.some(item=>item.type==='刑'&&item.baseBranch===lu);
+      const guided=visible.includes(branchElement[lu]);
+      lines.unshift(selfPenalty?`禄神能量加强（${lu}${lu}自刑${guided?'，天干有引化':''}），财运好`:'流年带禄神，财运好');
+    }
+    if(annual.pillar.branch===buildFiveGhostWealth(ctx).branch){
+      const god=tenGod(dayStem,roots[0]);
+      lines.unshift('五鬼运财，'+fiveGhostWealthText(god).replace(/^.*?：/,'').replace(/。$/,''));
+    }
+    if((scores.偏印||0)>=0.3&&ctx.pillars.some(p=>[p.stem,...(hiddenStems[p.branch]||[])].some(stem=>tenGod(dayStem,stem)==='食神'))){
+      lines.push('枭神夺食信号增强，留意情绪低落、食欲及体重下降');
+    }
+    if((scores.伤官||0)>=0.3&&ctx.pillars.concat(luck.pillar).some(p=>tenGod(dayStem,p.stem)==='正官')){
+      lines.push('伤官见官，工作职位、与上级的关系容易受阻');
+    }
+    return uniqueList(lines).join('；')+'。';
+  }
+
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
     if (/你是谁|你叫什[么麼]|你是什么|你是什[么麼]|你是哪个|谁开发.*你|谁做.*你|你.*谁开发|介绍.*你自己|自我介绍|who are you/i.test(q)) {
@@ -1435,19 +1491,11 @@
         parts.push(dateText(when)+' '+pillar.text+'日\n'+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
       } else {
         const halves=/只.*上半年|上半年/.test(q)&&!/全年|下半年/.test(q)?[0]:/下半年/.test(q)&&!/全年|上半年/.test(q)?[6]:[0,6];
-        parts.push('全年流年分析（上半年按立春后至6月、下半年按7–12月；立春前仍属上一流年）');
+        parts.push('今年运势');
         for (const month of halves) {
           const anchor=new Date(annual.year,month===0?3:9,15,12);
-          const actualYear=yearPillar(anchor,ctx.birthMeta?.timezoneOffset);
           const actualLuck=luckForDate(ctx,anchor);
-          const profile=dynamicStrengthProfile(ctx,anchor,{luck:actualLuck,year:{year:annual.year,pillar:actualYear}});
-          const annualProfile={...profile,stack:{
-            ...profile.stack,
-            layers:profile.stack.layers.filter(layer=>['luck','year'].includes(layer.key)),
-            month:null,day:null
-          }};
-          const event=flowPeriodEvent(ctx,{date:anchor,periodKey:'year',pillar:actualYear,dynamic:annualProfile});
-          parts.push(`${month===0?'上半年（1–6月）':'下半年（7–12月）'} · ${pillarText(actualLuck)}大运\n`+uniqueList([event.main,event.money,event.people].filter(Boolean)).join('\n'));
+          parts.push(`${month===0?'上半年':'下半年'} · ${pillarText(actualLuck)}大运\n`+conciseAnnualHalf(ctx,annual,month));
         }
       }
     }
