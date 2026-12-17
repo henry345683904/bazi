@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-analysis-folders-1";
+      const version = "20261218-analysis-fullscreen-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4354,7 +4354,7 @@
       #aiFateBubble::after { animation:assistant-glow 3s ease-in-out infinite; }
     }
     #basicAnalysisView .analysis-content.analysis-folders {
-      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px;
+      display:grid; grid-template-columns:minmax(0,1fr); gap:0;
     }
     #basicAnalysisView .analysis-folders > details[open] { grid-column:1 / -1; }
     #basicAnalysisView .analysis-folders > details > summary {
@@ -4362,8 +4362,17 @@
     }
     #basicAnalysisView .analysis-folder-content { padding:4px 0 10px; font-size:13px; line-height:1.7; }
     #basicAnalysisView .analysis-folder-content p { margin:6px 0; }
-    #basicAnalysisView .basic-analysis-grid { gap:10px; margin-top:10px; }
-    body.basic-chart-only #basicAnalysisView .basic-analysis-block { padding:10px 14px 4px; }
+    #basicAnalysisView .basic-analysis-grid {
+      gap:10px; margin-top:10px; min-height:calc(100svh - 210px);
+      align-items:stretch; grid-auto-rows:1fr;
+    }
+    body.basic-chart-only #basicAnalysisView .basic-analysis-block {
+      padding:8px 14px 4px; display:flex; flex-direction:column; justify-content:center;
+    }
+    #basicAnalysisView .analysis-content.analysis-folders { flex:1; align-content:center; }
+    #basicAnalysisView .basic-analysis-grid:has(.analysis-folders > details[open]) {
+      grid-auto-rows:auto;
+    }
     #basicAnalysisView .basic-analysis-block h3 { margin:0 0 5px; }
     #baziForm .switch {
       position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
