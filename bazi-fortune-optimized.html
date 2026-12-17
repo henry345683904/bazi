@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261217-daily-rob-trigger-1";
+      const version = "20261218-analysis-folders-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4353,6 +4353,18 @@
       }
       #aiFateBubble::after { animation:assistant-glow 3s ease-in-out infinite; }
     }
+    #basicAnalysisView .analysis-content.analysis-folders {
+      display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px;
+    }
+    #basicAnalysisView .analysis-folders > details[open] { grid-column:1 / -1; }
+    #basicAnalysisView .analysis-folders > details > summary {
+      min-height:36px; padding:8px 2px; font-size:13px;
+    }
+    #basicAnalysisView .analysis-folder-content { padding:4px 0 10px; font-size:13px; line-height:1.7; }
+    #basicAnalysisView .analysis-folder-content p { margin:6px 0; }
+    #basicAnalysisView .basic-analysis-grid { gap:10px; margin-top:10px; }
+    body.basic-chart-only #basicAnalysisView .basic-analysis-block { padding:10px 14px 4px; }
+    #basicAnalysisView .basic-analysis-block h3 { margin:0 0 5px; }
     #baziForm .switch {
       position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
       gap:0; padding:4px; border-radius:12px;
@@ -14768,6 +14780,42 @@
       return { power, changes: uniqueList(changes), tensions: uniqueList(tensions), killing: uniqueList(killing), excess, weak, absent, yang, climate, blocked };
     }
 
+    function organizeAnalysisFolders() {
+      const labels = ["健康", "感情", "财运", "灾祸"];
+      document.querySelectorAll("#basicAnalysisView .analysis-content").forEach((content, index) => {
+        if (content.classList.contains("analysis-folders")) return;
+        const sections = Array.from(content.children).filter(node => node.tagName === "DETAILS");
+        const preferred = index === 1 ? sections.find(node => node.querySelector("summary")?.textContent === "感情综合分析")
+          : index === 2 ? sections.find(node => node.querySelector("summary")?.textContent === "综合财运") : null;
+        const paragraphs = preferred
+          ? Array.from(preferred.querySelectorAll("p")).slice(0, 3)
+          : sections.slice(0, 3).map(node => node.querySelector("p")).filter(Boolean);
+        const overview = document.createElement("details");
+        overview.className = "five-ghost-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "总分析";
+        const overviewBody = document.createElement("div");
+        overviewBody.className = "analysis-folder-content";
+        paragraphs.forEach(node => {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = node.textContent;
+          overviewBody.append(paragraph);
+        });
+        if (!paragraphs.length) overviewBody.textContent = "生成命盘后查看分析。";
+        overview.append(summary, overviewBody);
+        const detail = document.createElement("details");
+        detail.className = "five-ghost-details";
+        const detailTitle = document.createElement("summary");
+        detailTitle.textContent = `${labels[index]}详情`;
+        const detailBody = document.createElement("div");
+        detailBody.className = "analysis-folder-content";
+        while (content.firstChild) detailBody.append(content.firstChild);
+        detail.append(detailTitle, detailBody);
+        content.classList.add("analysis-folders");
+        content.append(overview, detail);
+      });
+    }
+
     function renderBasicHealthPrediction(ctx, content = document.querySelector("#basicAnalysisView .basic-analysis-block .analysis-content")) {
       if (!content) return;
       const profile = buildNatalHealthProfile(ctx);
@@ -15130,6 +15178,8 @@
       renderWealthVaultPrediction(ctx);
       renderBasicHealthPrediction(ctx);
       renderBasicLovePrediction(ctx);
+      document.querySelectorAll("#basicAnalysisView .analysis-content").forEach(content => content.classList.remove("analysis-folders"));
+      organizeAnalysisFolders();
       renderBasicResolvePrediction(ctx);
 
       document.getElementById("activeProfileName").textContent = state.name || `${state.birthDate}命盘`;
