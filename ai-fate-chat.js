@@ -1334,6 +1334,60 @@
     return `${label}\n${facts.join('\n')}`;
   }
 
+  function annualHealthFamilyFocus(ctx, annual) {
+    const date=new Date(annual.year,6,1,12);
+    const luck=luckForDate(ctx,date);
+    const profile=dynamicStrengthProfile(ctx,date,{luck,year:annual});
+    const layers=profile.stack.layers.filter(layer=>['luck','year'].includes(layer.key));
+    const stack={layers};
+    const branch=annual.pillar.branch;
+    const element=branchElement[branch];
+    const roots=hiddenStems[branch]||[];
+    const mainStem=roots[0];
+    const mainGod=mainStem?tenGod(ctx.pillars[2].stem,mainStem):'';
+    const guided=elementExposedInStems(ctx,stack,element);
+    const selfPunishment=['辰','午','酉','亥'].includes(branch)&&ctx.pillars.concat(luck.pillar).some(p=>p.branch===branch);
+    const influences=flowBranchInteractions(ctx,stack).filter(item=>item.target.key==='year'&&['冲','刑','破','害'].includes(item.type));
+    const taiSui=uniqueList(ctx.pillars.flatMap((pillar,index)=>{
+      const types=branchRelationObjects(branch,pillar.branch).filter(item=>['同','刑','冲','破','害'].includes(item.type)).map(item=>item.type==='同'?'值':item.type);
+      return types.length?[`${['年','月','日','时'][index]}支${pillar.branch}${uniqueList(types).join('、')}太岁`]:[];
+    }));
+    const triggers=[];
+    if(taiSui.length)triggers.push(`犯太岁：${taiSui.join('；')}`);
+    if(selfPunishment)triggers.push(`${branch}${branch}自刑${guided?'，天干有引化':''}；网站命理权重${guided?'15':'7.5'}倍${element}，本气${mainStem}为${mainGod}`);
+    const affected=new Set(influences.map(item=>item.base.key));
+    const amplifiedElement=selfPunishment?element:null;
+    if(amplifiedElement){
+      ctx.pillars.forEach((pillar,index)=>{
+        if(controlsElement(amplifiedElement,branchElement[pillar.branch])){
+          affected.add(['birthYear','birthMonth','birthDay','birthHour'][index]);
+          triggers.push(`${element}克${['年','月','日','时'][index]}支${pillar.branch}${branchElement[pillar.branch]}`);
+        }
+      });
+    }
+    const organs={木:'肝胆、筋骨、眼睛',火:'心脏、心脑血管、颈部和胸部',土:'脾胃、腹部',金:'肺、呼吸道、皮肤',水:'肾、泌尿系统'};
+    const health=[];
+    if(selfPunishment||influences.length){
+      health.push(organs[element]);
+      influences.filter(item=>item.base.key.startsWith('birth')).forEach(item=>health.push(organs[branchElement[item.baseBranch]]));
+      if(affected.has('birthMonth'))health.push('腹部');
+    }
+    const families=[];
+    if(affected.has('birthYear'))families.push('父亲、母亲及长辈');
+    if(affected.has('birthMonth'))families.push('母亲、兄弟姐妹（含弟弟妹妹）');
+    if(affected.has('birthDay'))families.push('本人、配偶');
+    if(affected.has('birthHour'))families.push('子女');
+    const lines=[];
+    if(triggers.length)lines.push('全年重点\n'+uniqueList(triggers).join('；')+'。');
+    if(health.length||families.length){
+      lines.push('健康与亲属 · 命理象意');
+      if(mainGod==='七杀'&&(selfPunishment||influences.length))lines.push('七杀主题：疾病、受伤。');
+      if(health.length)lines.push('身体对应：'+uniqueList(health.filter(Boolean)).join('；')+'。');
+      if(families.length)lines.push('亲属对应：'+uniqueList(families).join('；')+'。');
+    }
+    return lines.join('\n');
+  }
+
   function conciseAnnualHalf(ctx, annual, month) {
     const date=new Date(annual.year,month===0?3:9,15,12);
     const luck=luckForDate(ctx,date);
@@ -1493,6 +1547,8 @@
       } else {
         const halves=/只.*上半年|上半年/.test(q)&&!/全年|下半年/.test(q)?[0]:/下半年/.test(q)&&!/全年|上半年/.test(q)?[6]:[0,6];
         parts.push(`${annual.year}年运势`);
+        const healthFamily=annualHealthFamilyFocus(ctx,annual);
+        if(healthFamily)parts.push(healthFamily);
         for (const month of halves) {
           parts.push(`${month===0?'上半年':'下半年'}\n`+conciseAnnualHalf(ctx,annual,month));
         }
