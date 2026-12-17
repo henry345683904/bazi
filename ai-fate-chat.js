@@ -1239,8 +1239,7 @@
     const luck=luckForDate(ctx,date);
     const profile=dynamicStrengthProfile(ctx,date,{luck,year:{year:now.getFullYear(),pillar:actualYear}});
     const gods=[];
-    // "Many" means at least two visible stems or branch main-qi positions
-    // in the original chart, active luck/year and today's pillar.
+    // Background counts need a matching daily trigger before becoming a daily signal.
     const pillars=ctx.pillars.concat(luck.pillar,actualYear,pillar);
     for(const p of pillars) {
       gods.push(tenGod(ctx.pillars[2].stem,p.stem));
@@ -1263,7 +1262,7 @@
       strongWealth:['偏旺','从强','从旺'].includes(profile.current.label) && wealthShare>=.2 && dailyGods.some(g=>g==='正财'||g==='偏财'),
       indirectSealMany:gods.filter(g=>g==='偏印').length>=2,
       owlFood:owlTouchesFood && !visibleGods.includes('偏财'),
-      robWealthMany:gods.filter(g=>g==='劫财').length>=2
+      robWealthMany:dailyGods.includes('劫财') && gods.filter(g=>g==='劫财').length>=2
     });
     const text=`今日运势 · ${day}（北京时间）\n${ctx.state.name || '命主'} · ${pillar.text}日\n\n今日塔罗：${tarot.name}（正位）\n${tarot.meaning}\n\n流日简析\n${hints.length?hints.map(t=>'· '+t).join('\n'):'今天未触发你设定的流日简析条件。'}`;
     return {text,tarot};
