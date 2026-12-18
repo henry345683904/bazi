@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-health-summary-complete-1";
+      const version = "20261218-health-dedup-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14794,18 +14794,27 @@
       const results = [];
       const add = text => { if (text && !results.includes(text)) results.push(text); };
       if (index === 0) {
+        const areas = new Set();
+        const areaAliases = { 肝: "肝脏", 胆: "胆囊", 肺: "肺部", 肾: "肾脏", 颈部: "脖子" };
+        const splitAreas = text => text.split(/及|与|和|、|，/).map(part => part.trim()).filter(Boolean).map(part => areaAliases[part] || part);
+        const describedAreas = new Set();
         paragraphs.forEach(text => {
           const match = text.match(/^[木火土金水]偏(盛|弱)：传统对应(.+?)的(?:负担|敏感或恢复)倾向/);
-          if (match) add(`${match[2]}${match[1] === "盛" ? "负担较重" : "较敏感、恢复偏慢"}。`);
+          if (match) {
+            add(`${match[2]}${match[1] === "盛" ? "负担较重" : "较敏感、恢复偏慢"}。`);
+            splitAreas(match[2]).forEach(area => describedAreas.add(area));
+          }
           const climate = text.match(/^偏(?:燥热|寒湿)，传统对应(.+?)的倾向/);
           if (climate) add(`${climate[1]}较敏感。`);
           const area = text.match(/传统对应(.+?)(?:；|，牵动|$)/);
           if (area && !match && !climate) {
             const organ = text.match(/，牵动(.+)$/);
-            add(`身体关注部位：${area[1]}${organ ? `，${organ[1]}` : ""}。`);
+            splitAreas(`${area[1]}${organ ? `，${organ[1]}` : ""}`).forEach(part => areas.add(part));
           }
           if (text === "燥湿相对均衡") add("寒热与干湿状态相对均衡。");
         });
+        const additionalAreas = Array.from(areas).filter(area => !describedAreas.has(area));
+        if (additionalAreas.length) add(`身体关注部位：${additionalAreas.join("、")}。`);
         if (!results.length) add("未筛出突出的身体部位关注项。");
       } else if (index === 2) {
         const level = paragraphs.join("\n").match(/财富等级：[^。]+。/);
