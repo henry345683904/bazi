@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-analysis-dialog-titles-1";
+      const version = "20261218-detail-accordion-dialog-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4396,6 +4396,12 @@
     #analysisDetailDialog button { width:32px; height:32px; flex:none; padding:0; border-radius:50%; background:#ffffff45; color:inherit; }
     #analysisDetailBody { padding:10px 20px 22px; overflow-wrap:anywhere; font-size:14px; line-height:1.85; }
     #analysisDetailBody p { margin:10px 0; }
+    #analysisDetailBody details { border:0; border-top:1px solid #759b8530; background:transparent; }
+    #analysisDetailBody details > summary { position:relative; padding:15px 25px; text-align:center; cursor:pointer; list-style:none; }
+    #analysisDetailBody details > summary::-webkit-details-marker { display:none; }
+    #analysisDetailBody details > summary::after { content:"⌄"; position:absolute; right:5px; }
+    #analysisDetailBody details[open] > summary::after { content:"⌃"; }
+    #analysisDetailBody details > div { padding:0 2px 12px; background:transparent; }
     #baziForm .switch {
       position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
       gap:0; padding:4px; border-radius:12px;
@@ -14908,8 +14914,10 @@
         const detailBody = document.createElement("div");
         detailBody.className = "analysis-folder-content";
         while (content.firstChild) detailBody.append(content.firstChild);
-        let overviewTrigger;
-        [overview, ...detailBody.querySelectorAll("details")].forEach(section => {
+        detailBody.querySelectorAll("details").forEach(section => section.open = false);
+        detail.append(detailTitle, detailBody);
+        const triggers = [];
+        [overview, detail].forEach(section => {
           const title = section.querySelector(":scope > summary");
           if (!title) return;
           const trigger = document.createElement("button");
@@ -14934,11 +14942,10 @@
             dialog.showModal();
           });
           section.replaceWith(trigger);
-          if (section === overview) overviewTrigger = trigger;
+          triggers.push(trigger);
         });
-        detail.append(detailTitle, detailBody);
         content.classList.add("analysis-folders");
-        content.append(overviewTrigger, detail);
+        content.append(...triggers);
       });
     }
 
