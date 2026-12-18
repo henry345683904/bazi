@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-analysis-results-1";
+      const version = "20261218-health-summary-complete-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14797,6 +14797,14 @@
         paragraphs.forEach(text => {
           const match = text.match(/^[木火土金水]偏(盛|弱)：传统对应(.+?)的(?:负担|敏感或恢复)倾向/);
           if (match) add(`${match[2]}${match[1] === "盛" ? "负担较重" : "较敏感、恢复偏慢"}。`);
+          const climate = text.match(/^偏(?:燥热|寒湿)，传统对应(.+?)的倾向/);
+          if (climate) add(`${climate[1]}较敏感。`);
+          const area = text.match(/传统对应(.+?)(?:；|，牵动|$)/);
+          if (area && !match && !climate) {
+            const organ = text.match(/，牵动(.+)$/);
+            add(`身体关注部位：${area[1]}${organ ? `，${organ[1]}` : ""}。`);
+          }
+          if (text === "燥湿相对均衡") add("寒热与干湿状态相对均衡。");
         });
         if (!results.length) add("未筛出突出的身体部位关注项。");
       } else if (index === 2) {
@@ -14828,7 +14836,7 @@
         });
         if (!results.length) add(index === 1 ? "暂未筛出突出的感情事件或年份。" : "暂未筛出明确的重点灾祸时段。");
       }
-      return results.slice(0, index === 2 ? 6 : 4);
+      return index === 0 ? results : results.slice(0, index === 2 ? 6 : 4);
     }
 
     function organizeAnalysisFolders() {
