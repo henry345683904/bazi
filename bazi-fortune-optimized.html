@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-health-dedup-1";
+      const version = "20261218-love-palace-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14914,10 +14914,33 @@
       return uniqueList(matches);
     }
 
+    function spousePalaceAssessment(ctx, periods = []) {
+      const element = branchElement[ctx.pillars[2].branch];
+      const neighbors = [1, 3].map(index => ({ pillar: ctx.pillars[index], label: pillarLabels[index] }));
+      const contacts = neighbors.concat(periods);
+      const injuries = contacts.flatMap(source => branchRelationObjects(source.pillar.branch, ctx.pillars[2].branch)
+        .filter(item => ["冲", "刑", "破", "害"].includes(item.type))
+        .map(item => ({ ...item, label: `${source.label}${source.pillar.branch}${ctx.pillars[2].branch}${item.type}` })));
+      const weights = [0.65, 0.25, 0.1];
+      let pressure = 0, support = 0;
+      const reasons = [];
+      contacts.forEach(source => {
+        const parts = [{ element: stemElement[source.pillar.stem], weight: 1 }]
+          .concat((hiddenStems[source.pillar.branch] || []).map((stem, index) => ({ element: stemElement[stem], weight: weights[index] || 0.1 })));
+        parts.forEach(part => {
+          if (controlsElement(part.element, element)) { pressure += part.weight; reasons.push(`${source.label}${part.element}克夫妻宫${element}`); }
+          if (part.element === element || generatesElement(part.element, element)) support += part.weight;
+        });
+      });
+      const severe = pressure >= 1.5 && pressure > support * 1.25;
+      return { injuries, pressure, support, severe, reasons: uniqueList(reasons) };
+    }
+
     function renderBasicLovePrediction(ctx, content = document.querySelectorAll('#basicAnalysisView .analysis-content')[1]) {
       if (!content) return;
       const dayStem = ctx.pillars[2].stem;
       const dayBranch = ctx.pillars[2].branch;
+      const palace = spousePalaceAssessment(ctx);
       const spouseGods = ctx.state.gender === "女" ? ["正官", "七杀"] : ["正财", "偏财"];
       const spouseLabel = ctx.state.gender === "女" ? "官杀" : "财星";
       const spouseHits = [];
@@ -14969,7 +14992,7 @@
             if (hurtingCount >= 2) { score += 3; reasons.push("伤官能量大量增加"); }
             else if (hurtingCount === 1) { score += 1.5; reasons.push("伤官出现"); }
           } else {
-            const wealthControlled = natalSpouseElements.some((element) => controlsElement(element, yearElement) || controlsElement(element, luckElement));
+            const wealthControlled = natalSpouseElements.some((element) => controlsElement(yearElement, element) || controlsElement(luckElement, element));
             const robCount = periodGods.filter((god) => god === "劫财" || god === "比肩").length;
             if (wealthControlled) { score += 4; reasons.push("财星被流年或大运克制"); }
             if (robCount >= 2) { score += 3; reasons.push("比劫夺财能量大量增加"); }
@@ -14981,34 +15004,31 @@
             reasons.push(`日支${dayBranchRelations.map((item) => item.type).join("、")}${severe.length ? "重动" : "引动"}`);
           }
           if (luckRelations.length) { score += 2; reasons.push(`大运牵动日支${luckRelations.map((item) => item.type).join("、")}`); }
-          if (yearStars.includes("桃花")) { score += 1; reasons.push("桃花引动"); }
-          if (yearStars.includes("天喜")) { score += 0.5; reasons.push("天喜引动"); }
-          if (score >= 5) cautionYears.push({ year: year.year, age, score, reasons });
+          const annualPalace = spousePalaceAssessment(ctx, [{ pillar: luck.pillar, label: "大运" }, { pillar: year.pillar, label: "流年" }]);
+          const yearDamage = dayBranchRelations.some(item => ["冲", "刑", "破", "害"].includes(item.type));
+          const luckDamage = luckRelations.some(item => ["冲", "刑", "破", "害"].includes(item.type));
+          if (annualPalace.severe) { score += 4; reasons.push("夫妻宫五行受克重于生扶", ...annualPalace.reasons); }
+          if (yearDamage && luckDamage) { score += 3; reasons.push("大运流年同时损伤夫妻宫"); }
+          if ((yearDamage || annualPalace.severe) && score >= 5) cautionYears.push({ year: year.year, age, score, reasons });
         });
       });
       const cautionLines = cautionYears
         .sort((a, b) => b.score - a.score || a.age - b.age)
-        .slice(0, 1)
-        .map((item) => `${item.age}岁（${item.year}年）：${item.reasons.join("、")}；具体表现为${ctx.state.gender === "女" ? "伴侣关系确定、争执升级、冷处理或重新选择对象" : "异性关系确定、因钱财或第三者问题争执、关系中断或重新选择对象"}。`);
+        .slice(0, 3)
+        .sort((a, b) => a.year - b.year)
+        .map((item) => `${item.age}岁（${item.year}年）：${item.reasons.join("、")}；具体表现为争执、冷淡、距离拉开或关系调整。`);
       const spouseSummary = spouseHits.length
         ? `${spouseHits.join("、")}，配偶星已经出现在命局的${spouseHits.map((hit) => hit.slice(0, 2)).join("、")}，对应对象容易通过工作、家庭介绍或现实合作进入生活。`
         : `原局${spouseLabel}未透出，出生信息本身不能锁定配偶出现时间；只有大运或流年再次引动${spouseLabel}时，才列入具体感情年份。`;
-      const spousePalaceSummary = branchRelationObjects(dayBranch, dayBranch).some((item) => item.type !== "同")
-        ? `日支${dayBranch}为配偶宫，原局日支自身存在关系信号。`
-        : `日支${dayBranch}为配偶宫，原局没有直接刑冲破害；关系事件主要由日支被大运、流年合冲刑破害时发生。`;
+      const spousePalaceSummary = `日支${dayBranch}为夫妻宫。${palace.injuries.length ? palace.injuries.map(item => item.label).join("、") : "相邻月支、时支未与夫妻宫形成刑冲破害"}。${palace.severe ? "周围克制强于生扶，夫妻宫承压明显" : "周围五行未达到严重克制条件"}。${palace.reasons.join("；")}；具体表现为${palace.injuries.length || palace.severe ? "感情中较易争执、冷淡或受现实压力影响" : "感情基础相对稳定"}。`;
       const lines = [
-        spouseSummary,
         spousePalaceSummary,
-        relationLines.length ? relationLines.slice(0, 3).join(" ") : "原局四柱相邻地支没有直接合化、刑冲破害，未形成固定的争吵或分离信号。",
+        spouseSummary,
         stars.includes("桃花") ? "原局有桃花：社交、工作往来或异性接触中更容易出现追求和暧昧对象。" : "原局没有桃花：感情对象主要通过工作、家庭介绍或长期现实接触出现。",
         stars.includes("天喜") ? "原局有天喜：订婚、结婚、确定关系或家庭喜事的信号增强。" : "原局没有天喜：不单独生成结婚或喜庆事件。"
       ];
       const cautionContent = cautionLines.length ? cautionLines : ["18岁至80岁之间暂未发现需要重点留意的感情年份。"];
       content.innerHTML = `<details class="five-ghost-details"><summary>感情综合分析</summary><div class="five-ghost-content">${uniqueList(lines).map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div></details><details class="five-ghost-details"><summary>需注意的年份（${cautionLines.length}项）</summary><div class="five-ghost-content">${cautionContent.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div></details>`;
-      const love2026 = build2026LoveImageRules(ctx);
-      if (love2026.length) {
-        content.insertAdjacentHTML("afterbegin", `<details class="five-ghost-details"><summary>2026感情</summary><div class="five-ghost-content">${love2026.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}</div></details>`);
-      }
     }
 
     function buildWealthVaultPeriods(ctx) {
