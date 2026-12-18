@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-detail-accordion-dialog-1";
+      const version = "20261218-disaster-summary-complete-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14856,6 +14856,37 @@
             if (/暂未发现明显发财年份/.test(text)) add("暂未筛出明显的发财年份。");
           });
         }
+      } else if (index === 3) {
+        const periods = new Map();
+        Array.from(content.children).forEach(section => {
+          const title = section.querySelector(":scope > summary")?.textContent || "";
+          section.querySelectorAll("p").forEach(node => {
+            if (title.startsWith("生死劫") && node.querySelector("strong")) {
+              const lines = Array.from(node.childNodes).map(child => child.nodeName === "BR" ? "\n" : child.textContent).join("").split("\n");
+              lines.slice(1).forEach(line => {
+                const timing = line.match(/(\d+(?:[–—-]\d+)?岁(?:及之后)?)[（(]([^）)]+)[）)]/);
+                if (timing) add(`${timing[1]}（${timing[2]}）：原局相冲对应的重点阶段。`);
+              });
+              return;
+            }
+            const timing = node.textContent.match(/(\d+(?:[–—-]\d+)?岁)[（\s　]*(\d{4}(?:-\d{4})?年?)/);
+            if (!timing) return;
+            let outcomes = [];
+            if (title.startsWith("天克地冲")) {
+              outcomes = (node.querySelector("span")?.textContent || "").match(/(?:父亲|母亲|兄弟姐妹|命主本人|配偶|子女|晚辈和下属)[^。]*容易[^。]+/g) || [];
+            } else if (title.startsWith("灾煞")) {
+              outcomes.push("突发病痛、意外磕碰、交通风险、破财或事情受阻的信号增强");
+            } else if (title.startsWith("七杀")) {
+              outcomes.push("压力、疾病、意外伤灾、处罚或突发责任事件信号增强");
+            }
+            if (!outcomes.length) return;
+            const key = `${timing[1]}（${timing[2]}）`;
+            if (!periods.has(key)) periods.set(key, new Set());
+            outcomes.forEach(outcome => periods.get(key).add(outcome));
+          });
+        });
+        periods.forEach((outcomes, timing) => add(`${timing}：${Array.from(outcomes).join("；")}。`));
+        if (!results.length) add("暂未筛出明确的重点灾祸时段。");
       } else {
         paragraphs.forEach(text => {
           const timing = text.match(/(\d+(?:[–—-]\d+)?岁)[（\s　]*(\d{4}(?:-\d{4})?年?)/);
