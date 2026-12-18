@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-ziwei-palace-detail-1";
+      const version = "20261218-ziwei-ai-mutagen-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4386,6 +4386,11 @@
     .ziwei-palace h3 { margin:0 0 7px; font-size:15px; text-align:center; color:#7c334c; }
     .ziwei-stars { display:flex; flex-wrap:wrap; gap:5px 9px; font-size:12px; line-height:1.6; }
     .ziwei-major { font-weight:700; color:#21674e; }
+    .ziwei-mutagen { display:inline-block; min-width:24px; min-height:24px; padding:2px 4px; margin:2px; border-radius:5px; font:700 10px/1.4 system-ui; cursor:pointer; border:1px solid currentColor; box-shadow:none; }
+    .ziwei-mutagen[data-kind="禄"] { color:#146342; background:#bceccfd9; }
+    .ziwei-mutagen[data-kind="权"] { color:#97480d; background:#ffddb7df; }
+    .ziwei-mutagen[data-kind="科"] { color:#235f99; background:#cce7ffdf; }
+    .ziwei-mutagen[data-kind="忌"] { color:#aa2445; background:#ffd2dfdf; }
     .ziwei-palace[role=button] { cursor:pointer; }
     .ziwei-palace[role=button]:hover { background:#ffffff70; }
     .ziwei-palace[role=button]:focus-visible { outline:2px solid #24785b; outline-offset:-2px; }
@@ -5094,7 +5099,7 @@
 
   <script src="vendor/lunar-1.7.7.js"></script>
   <script src="vendor/iztro-2.7.1.min.js"></script>
-  <script src="ziwei-chart.js?v=20261218-ziwei-palace-detail-1"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-ai-mutagen-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -15879,6 +15884,7 @@
     <div class="ai-fate-chips" id="aiFateChips">
       <button class="ai-fate-chip" type="button" data-ai-prompt="今日运势">今日运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="本月运势">本月运势</button>
+      <button class="ai-fate-chip" type="button" data-ai-prompt="紫微斗数综合分析">紫微分析</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="请根据我的八字，说说我今年整体的运势走势，重点讲财运和事业。">今年运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="查看我的感情综合分析">感情运势</button>
       <button class="ai-fate-chip" type="button" data-ai-prompt="帮我起局找失物">失物起局</button>
@@ -15916,6 +15922,6 @@
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
   <script src="monthly-video-reference.js?v=20261216-month-concise-1"></script>
-  <script src="ai-fate-chat.js?v=20261217-daily-rob-trigger-1"></script>
+  <script src="ai-fate-chat.js?v=20261218-ziwei-ai-mutagen-1"></script>
 </body>
 </html>

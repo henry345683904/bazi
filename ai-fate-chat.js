@@ -1444,6 +1444,14 @@
 
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
+    const ziweiFollow=state.lastRoute==='ziwei'&&state.routeScope===conversationScope()&&/财运|财帛|感情|婚|夫妻|事业|工作|官禄|父母|子女|兄弟|疾厄|健康|田宅|福德|迁移|命宫|四化|继续|详细/.test(q)&&!/八字|今日运势|今年运势|本月运势/.test(q);
+    if(/紫微|斗数/.test(q)||ziweiFollow){
+      const active=activeChartContext();
+      const ctx=active.ctx||(active.record&&computeChartForState(active.record.state));
+      if(!ctx)return '请先生成命盘或选择已保存的出生资料，再查看紫微分析。';
+      state.lastRoute='ziwei';state.routeScope=conversationScope();
+      try{return window.MyFateZiwei.analyze(ctx,q);}catch(error){return '紫微命盘暂时无法生成，请检查出生资料后重试。';}
+    }
     if (/你是谁|你叫什[么麼]|你是什么|你是什[么麼]|你是哪个|谁开发.*你|谁做.*你|你.*谁开发|介绍.*你自己|自我介绍|who are you/i.test(q)) {
       state.lastRoute='general';state.routeScope=conversationScope();
       state.lastYear=null;state.lastTopic=null;

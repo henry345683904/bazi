@@ -5,7 +5,7 @@
   const positions = [[1,4],[1,3],[1,2],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[4,4],[3,4],[2,4]];
   const themes = {命宫:"性格与做事方式",兄弟:"兄弟姐妹和平辈互助",夫妻:"婚恋、伴侣相处",子女:"子女互动与培养",财帛:"收入、开销和积累",疾厄:"身心状态与生活节律",迁移:"出行与外地发展",仆役:"朋友、合作和团队",交友:"朋友、合作和团队",官禄:"事业方向与职位发展",田宅:"居住、房产与家庭资产",福德:"精神满足与休闲",父母:"父母长辈和家庭支持"};
   const traits = {紫微:"重统筹和主导",天机:"善规划应变，想法易反复",太阳:"愿意承担和付出",武曲:"重执行与实际回报",天同:"重舒适和气",廉贞:"重原则与人际边界",天府:"重稳定和资源管理",太阴:"细腻谨慎，重安全感",贪狼:"善社交，兴趣广",巨门:"善表达辨析，也易有言语分歧",天相:"重协调、公平和规则",天梁:"重照顾、责任与经验",七杀:"果断独立，重突破",破军:"倾向改变旧安排"};
-  function showPalace(chart,index) {
+  function showPalace(chart,index,selectedStar=null) {
     const palace=chart.palaces[index];
     let dialog=document.getElementById("ziweiPalaceDialog");
     if(!dialog){
@@ -26,6 +26,14 @@
     add("本宫分析",`${palace.majorStars.length?"本宫主星":"本宫无主星，参照对宫"+opposite.name}：${format(main)}。${main.map(s=>traits[s.name]).filter(Boolean).join("；")}。`);
     const all=[...palace.majorStars,...palace.minorStars,...palace.adjectiveStars];
     const changes={禄:"资源与获得感增加",权:"主导权与责任增加",科:"学习、名声与认可",忌:"挂心、反复与阻滞"};
+    if(selectedStar){
+      body.replaceChildren();
+      document.getElementById("ziweiPalaceTitle").textContent=`${selectedStar.name}化${selectedStar.mutagen} · ${palace.name}宫`;
+      add("四化含义",changes[selectedStar.mutagen]||"该星主题加强");
+      add("落宫分析",`${selectedStar.name}化${selectedStar.mutagen}落在${palace.name}宫，重点作用于${themes[palace.name]||"本宫主题"}。${traits[selectedStar.name]||""}`);
+      add("星曜状态",`${selectedStar.name}${selectedStar.brightness?` · ${selectedStar.brightness}`:""}；生年四化，不等同于今年流年四化。`);
+      dialog.showModal();return;
+    }
     const transformed=all.filter(s=>s.mutagen).map(s=>`${s.name}化${s.mutagen}：${changes[s.mutagen]||"该星主题加强"}`);
     if(transformed.length)add("四化重点",transformed.join("；")+"。");
     const help=all.filter(s=>["左辅","右弼","天魁","天钺","文昌","文曲","禄存"].includes(s.name));
@@ -40,18 +48,28 @@
     context = ctx;
     if (active) render();
   }
+  function build(ctx) {
+    const date=ctx.birthDate,hour=date.getHours();
+    return window.iztro.astro.bySolar(`${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`,hour===23?12:Math.floor((hour+1)/2),ctx.state.gender,true,"zh-CN");
+  }
+  function analyze(ctx,question) {
+    const chart=build(ctx);
+    const query=String(question||"");
+    const names=query.includes("财")?["财帛","田宅"]: /感情|婚|夫妻/.test(query)?["夫妻","福德"]: /事业|工作|官禄/.test(query)?["官禄","迁移"]: /健康|疾厄/.test(query)?["疾厄"]:Object.keys(themes).filter(name=>query.includes(name));
+    const selected=names.length?names:["命宫","财帛","官禄","夫妻"];
+    const palaces=chart.palaces.filter(p=>selected.includes(p.name));
+    const format=stars=>stars.map(s=>s.name+(s.brightness?`（${s.brightness}）`:"")+(s.mutagen?`化${s.mutagen}`:"")).join("、")||"无主星";
+    return `${ctx.state.name||"命主"} · 紫微斗数\n${chart.solarDate} · ${chart.time} · ${chart.gender}\n${chart.fiveElementsClass} · 命主${chart.soul} · 身主${chart.body}\n\n`+palaces.map(p=>{
+      const main=p.majorStars.length?p.majorStars:chart.palaces[(p.index+6)%12].majorStars;
+      return `${p.name}宫 · ${p.heavenlyStem}${p.earthlyBranch}\n${p.majorStars.length?"主星":"借对宫"}：${format(main)}。\n${themes[p.name]}：${main.map(s=>traits[s.name]).filter(Boolean).join("；")}。\n三方四正：${[4,8,6].map(offset=>{const other=chart.palaces[(p.index+offset)%12];return `${other.name}宫${format(other.majorStars)}`;}).join("；")}。`;
+    }).join("\n\n")+"\n\n生年四化\n"+chart.palaces.flatMap(p=>[...p.majorStars,...p.minorStars].filter(s=>s.mutagen).map(s=>`${s.name}化${s.mutagen}在${p.name}宫`)).join("；")+"。";
+  }
   function render() {
     const host = document.getElementById("ziweiChart");
     host.replaceChildren();
     try {
       if (!window.iztro?.astro || !context) throw new Error("排盘组件未加载，请刷新重试");
-      const date = context.birthDate;
-      const hour = date.getHours();
-      const timeIndex = hour === 23 ? 12 : Math.floor((hour + 1) / 2);
-      const chart = window.iztro.astro.bySolar(
-        `${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`,
-        timeIndex, context.state.gender, true, "zh-CN"
-      );
+      const chart = build(context);
       const center = document.createElement("div");
       center.className = "ziwei-center";
       for (const text of ["紫微斗数", context.state.name || "命主",
@@ -68,7 +86,7 @@
         cell.setAttribute("aria-label",palace.name+"宫详情与分析");
         cell.setAttribute("aria-haspopup","dialog");
         cell.addEventListener("click",()=>showPalace(chart,index));
-        cell.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showPalace(chart,index);}});
+        cell.addEventListener("keydown",event=>{if(event.target===cell&&(event.key==="Enter"||event.key===" ")){event.preventDefault();showPalace(chart,index);}});
         cell.style.gridColumn = positions[index][0];
         cell.style.gridRow = positions[index][1];
         const title = document.createElement("h3");
@@ -78,7 +96,14 @@
         [...palace.majorStars,...palace.minorStars,...palace.adjectiveStars].forEach(star => {
           const item = document.createElement("span");
           item.className = palace.majorStars.includes(star) ? "ziwei-major" : "";
-          item.textContent = star.name + (star.brightness ? ` ${star.brightness}` : "") + (star.mutagen ? ` 化${star.mutagen}` : "");
+          item.textContent = star.name + (star.brightness ? ` ${star.brightness}` : "");
+          if(star.mutagen){
+            const badge=document.createElement("button");badge.type="button";
+            badge.className="ziwei-mutagen";badge.dataset.kind=star.mutagen;
+            badge.textContent=`化${star.mutagen}`;badge.setAttribute("aria-label",`${star.name}化${star.mutagen}解释`);
+            badge.addEventListener("click",event=>{event.stopPropagation();showPalace(chart,index,star);});
+            item.append(badge);
+          }
           stars.append(item);
         });
         if (!palace.majorStars.length) {
@@ -93,7 +118,7 @@
       host.textContent = error.message || "出生资料无法排盘";
     }
   }
-  window.MyFateZiwei = {refresh};
+  window.MyFateZiwei = {refresh,build,analyze};
   document.addEventListener("DOMContentLoaded", () => {
     const button = document.getElementById("ziweiToggle");
     const full = document.getElementById("fullChart");
