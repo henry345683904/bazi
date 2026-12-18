@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-love-palace-1";
+      const version = "20261218-analysis-glass-popup-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4374,6 +4374,28 @@
       grid-auto-rows:auto;
     }
     #basicAnalysisView .basic-analysis-block h3 { margin:0 0 5px; }
+    #basicAnalysisView .analysis-detail-trigger {
+      display:block; width:100%; position:relative; text-align:center;
+      padding:15px 24px; border:0; border-top:1px solid #759b8530;
+      border-radius:0; background:transparent; color:inherit; font:inherit;
+      box-shadow:none; cursor:pointer;
+    }
+    #basicAnalysisView .analysis-detail-trigger::after {
+      content:"›"; position:absolute; right:5px; color:#548d7b;
+    }
+    #analysisDetailDialog {
+      width:min(560px,calc(100% - 28px)); max-height:80svh; padding:0;
+      border:1px solid #ffffffbf; border-radius:26px; color:#203c35;
+      background:rgba(233,250,242,.52);
+      backdrop-filter:blur(28px) saturate(150%); -webkit-backdrop-filter:blur(28px) saturate(150%);
+      box-shadow:inset 0 1px 0 #ffffffd9,0 18px 65px #163b3433;
+    }
+    #analysisDetailDialog::backdrop { background:#123b322e; backdrop-filter:blur(5px); }
+    #analysisDetailDialog header { display:flex; align-items:center; gap:12px; padding:16px 18px; border-bottom:1px solid #ffffff73; }
+    #analysisDetailDialog h3 { flex:1; margin:0; text-align:center; font-size:17px; padding-left:32px; }
+    #analysisDetailDialog button { width:32px; height:32px; flex:none; padding:0; border-radius:50%; background:#ffffff45; color:inherit; }
+    #analysisDetailBody { padding:10px 20px 22px; overflow-wrap:anywhere; font-size:14px; line-height:1.85; }
+    #analysisDetailBody p { margin:10px 0; }
     #baziForm .switch {
       position:relative; isolation:isolate; grid-template-columns:repeat(2,minmax(0,1fr));
       gap:0; padding:4px; border-radius:12px;
@@ -14872,6 +14894,32 @@
         const detailBody = document.createElement("div");
         detailBody.className = "analysis-folder-content";
         while (content.firstChild) detailBody.append(content.firstChild);
+        detailBody.querySelectorAll("details").forEach(section => {
+          const title = section.querySelector(":scope > summary");
+          if (!title) return;
+          const trigger = document.createElement("button");
+          trigger.type = "button";
+          trigger.className = "analysis-detail-trigger";
+          trigger.textContent = title.textContent;
+          trigger.setAttribute("aria-haspopup", "dialog");
+          trigger.addEventListener("click", () => {
+            let dialog = document.getElementById("analysisDetailDialog");
+            if (!dialog) {
+              dialog = document.createElement("dialog");
+              dialog.id = "analysisDetailDialog";
+              dialog.setAttribute("aria-labelledby", "analysisDetailTitle");
+              dialog.innerHTML = '<header><h3 id="analysisDetailTitle"></h3><button type="button" aria-label="关闭详情">×</button></header><div id="analysisDetailBody"></div>';
+              dialog.querySelector("button").addEventListener("click", () => dialog.close());
+              dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+              document.body.append(dialog);
+            }
+            document.getElementById("analysisDetailTitle").textContent = title.textContent;
+            const body = document.getElementById("analysisDetailBody");
+            body.replaceChildren(...Array.from(section.children).filter(node => node !== title).map(node => node.cloneNode(true)));
+            dialog.showModal();
+          });
+          section.replaceWith(trigger);
+        });
         detail.append(detailTitle, detailBody);
         content.classList.add("analysis-folders");
         content.append(overview, detail);
