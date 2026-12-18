@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-ziwei-chart-1";
+      const version = "20261218-ziwei-palace-detail-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4386,6 +4386,18 @@
     .ziwei-palace h3 { margin:0 0 7px; font-size:15px; text-align:center; color:#7c334c; }
     .ziwei-stars { display:flex; flex-wrap:wrap; gap:5px 9px; font-size:12px; line-height:1.6; }
     .ziwei-major { font-weight:700; color:#21674e; }
+    .ziwei-palace[role=button] { cursor:pointer; }
+    .ziwei-palace[role=button]:hover { background:#ffffff70; }
+    .ziwei-palace[role=button]:focus-visible { outline:2px solid #24785b; outline-offset:-2px; }
+    #ziweiPalaceDialog { width:min(560px,calc(100% - 28px)); max-height:80svh; padding:0; border:1px solid #ffffffbd; border-radius:26px; color:#203c35; background:#e9faf2c4; backdrop-filter:blur(28px) saturate(150%); -webkit-backdrop-filter:blur(28px) saturate(150%); box-shadow:inset 0 1px 0 #fff,0 18px 65px #163b3433; }
+    #ziweiPalaceDialog::backdrop { background:#123b3233; backdrop-filter:blur(5px); }
+    #ziweiPalaceDialog header { display:flex; align-items:center; gap:12px; padding:16px; border-bottom:1px solid #ffffff90; }
+    #ziweiPalaceTitle { flex:1; margin:0; padding-left:32px; text-align:center; font-size:17px; }
+    #ziweiPalaceDialog header button { width:32px; height:32px; padding:0; border-radius:50%; background:#ffffff65; color:inherit; }
+    .ziwei-palace-detail { padding:4px 20px 20px; }
+    .ziwei-palace-detail section { padding:12px 0; border-bottom:1px solid #56866c25; }
+    .ziwei-palace-detail h4 { margin:0 0 7px; font-size:14px; }
+    .ziwei-palace-detail p { margin:0; white-space:pre-line; font-size:13px; line-height:1.85; overflow-wrap:anywhere; }
     .ziwei-palace-footer { margin-top:auto; padding-top:10px; font-size:10px; text-align:center; }
     @media(max-width:620px) {
       #ziweiChart { gap:3px; grid-template-rows:repeat(4,minmax(150px,auto)); }
@@ -5082,7 +5094,7 @@
 
   <script src="vendor/lunar-1.7.7.js"></script>
   <script src="vendor/iztro-2.7.1.min.js"></script>
-  <script src="ziwei-chart.js?v=20261218-ziwei-chart-1"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-palace-detail-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
