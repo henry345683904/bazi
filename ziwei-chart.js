@@ -96,7 +96,13 @@
         [...palace.majorStars,...palace.minorStars,...palace.adjectiveStars].forEach(star => {
           const item = document.createElement("span");
           item.className = palace.majorStars.includes(star) ? "ziwei-major" : "";
-          item.textContent = star.name + (star.brightness ? ` ${star.brightness}` : "");
+          const label=document.createElement("span");
+          label.className="ziwei-star-name";label.textContent=star.name;
+          item.append(label);
+          if(star.brightness){
+            const brightness=document.createElement("small");
+            brightness.className="ziwei-brightness";brightness.textContent=star.brightness;item.append(brightness);
+          }
           if(star.mutagen){
             const badge=document.createElement("button");badge.type="button";
             badge.className="ziwei-mutagen";badge.dataset.kind=star.mutagen;
@@ -111,7 +117,9 @@
         }
         cell.append(stars);
         const footer = document.createElement("div"); footer.className = "ziwei-palace-footer";
-        footer.textContent = `${palace.heavenlyStem}${palace.earthlyBranch} · ${palace.changsheng12} · ${palace.decadal.range.join("–")}岁`;
+        for(const text of [`${palace.heavenlyStem}${palace.earthlyBranch} · ${palace.changsheng12}`,`${palace.decadal.range.join("–")}岁`]){
+          const line=document.createElement("span");line.textContent=text;footer.append(line);
+        }
         cell.append(footer); host.append(cell);
       });
     } catch (error) {

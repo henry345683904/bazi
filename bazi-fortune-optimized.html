@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-ziwei-ai-mutagen-1";
+      const version = "20261218-ziwei-spacing-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4379,12 +4379,16 @@
     #fullChart.is-ziwei .natal-glass > :not(.panel-title),
     #fullChart.is-ziwei > :not(.natal-glass):not(#ziweiChart) { display:none !important; }
     #ziweiChart[hidden] { display:none !important; }
-    #ziweiChart { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(170px,auto)); gap:5px; width:100%; }
+    #ziweiChart { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(205px,auto)); gap:6px; width:100%; align-items:stretch; }
     .ziwei-center { grid-column:2/4; grid-row:2/4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; font-size:14px; overflow-wrap:anywhere; }
     .ziwei-center > :first-child { font-size:21px; font-weight:700; }
     .ziwei-palace { display:flex; flex-direction:column; min-width:0; padding:8px; border:1px solid #ffffffb0; border-radius:8px; background:#effff52b; }
     .ziwei-palace h3 { margin:0 0 7px; font-size:15px; text-align:center; color:#7c334c; }
-    .ziwei-stars { display:flex; flex-wrap:wrap; gap:5px 9px; font-size:12px; line-height:1.6; }
+    .ziwei-stars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:7px 10px; font-size:12px; line-height:1.6; }
+    .ziwei-stars > span { display:flex; flex-wrap:wrap; align-items:center; gap:3px; min-width:0; }
+    .ziwei-star-name { white-space:nowrap; }
+    .ziwei-brightness { font-size:10px; font-weight:400; opacity:.8; }
+    .ziwei-stars .ziwei-mutagen { flex:none; margin:0; }
     .ziwei-major { font-weight:700; color:#21674e; }
     .ziwei-mutagen { display:inline-block; min-width:24px; min-height:24px; padding:2px 4px; margin:2px; border-radius:5px; font:700 10px/1.4 system-ui; cursor:pointer; border:1px solid currentColor; box-shadow:none; }
     .ziwei-mutagen[data-kind="禄"] { color:#146342; background:#bceccfd9; }
@@ -4403,15 +4407,17 @@
     .ziwei-palace-detail section { padding:12px 0; border-bottom:1px solid #56866c25; }
     .ziwei-palace-detail h4 { margin:0 0 7px; font-size:14px; }
     .ziwei-palace-detail p { margin:0; white-space:pre-line; font-size:13px; line-height:1.85; overflow-wrap:anywhere; }
-    .ziwei-palace-footer { margin-top:auto; padding-top:10px; font-size:10px; text-align:center; }
+    .ziwei-palace-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:3px 8px; margin-top:auto; padding-top:12px; font-size:10px; text-align:center; }
+    .ziwei-palace-footer span { white-space:nowrap; }
     @media(max-width:620px) {
-      #ziweiChart { gap:3px; grid-template-rows:repeat(4,minmax(150px,auto)); }
-      .ziwei-palace { padding:5px 3px; }
-      .ziwei-palace h3 { font-size:12px; }
-      .ziwei-stars { font-size:10px; gap:3px; }
+      #ziweiChart { gap:4px; grid-template-rows:repeat(4,minmax(225px,auto)); }
+      .ziwei-palace { padding:8px 4px; }
+      .ziwei-palace h3 { font-size:12px; margin-bottom:10px; }
+      .ziwei-stars { grid-template-columns:minmax(0,1fr); font-size:11px; gap:6px; }
+      .ziwei-stars > span { gap:2px; }
       .ziwei-center { font-size:11px; gap:8px; padding:4px; }
       .ziwei-center > :first-child { font-size:17px; }
-      .ziwei-palace-footer { font-size:9px; }
+      .ziwei-palace-footer { flex-direction:column; font-size:9px; line-height:1.6; }
       #fullChart .panel-title { flex-wrap:wrap; gap:8px; }
       .chart-mode-actions { margin-left:auto; }
     }
@@ -5099,7 +5105,7 @@
 
   <script src="vendor/lunar-1.7.7.js"></script>
   <script src="vendor/iztro-2.7.1.min.js"></script>
-  <script src="ziwei-chart.js?v=20261218-ziwei-ai-mutagen-1"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-spacing-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
