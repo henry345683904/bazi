@@ -1444,7 +1444,7 @@
 
   async function requestReply() {
     let q = latestUserText().replace(/[\s？?。！!]/g, '');
-    const ziweiFollow=state.lastRoute==='ziwei'&&state.routeScope===conversationScope()&&/财运|财帛|感情|婚|夫妻|事业|工作|官禄|父母|子女|兄弟|疾厄|健康|田宅|福德|迁移|命宫|四化|继续|详细/.test(q)&&!/八字|今日运势|今年运势|本月运势/.test(q);
+    const ziweiFollow=state.lastRoute==='ziwei'&&state.routeScope===conversationScope()&&/财运|财帛|感情|婚|夫妻|事业|工作|官禄|父母|子女|兄弟|疾厄|健康|田宅|福德|迁移|命宫|四化|继续|详细|今年|明年|后年|去年|流年|20\d{2}/.test(q)&&!/八字|今日运势|本月运势/.test(q);
     if(/紫微|斗数/.test(q)||ziweiFollow){
       const active=activeChartContext();
       const ctx=active.ctx||(active.record&&computeChartForState(active.record.state));

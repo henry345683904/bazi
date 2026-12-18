@@ -68,7 +68,7 @@
       福德:"休闲、睡眠、情绪和精神满足感成为重点",
       父母:"与父母长辈的联系，以及家庭支持、文件事务增加"
     };
-    const sections=[{title:`${date.getFullYear()}年 · ${year.heavenlyStem}${year.earthlyBranch}流年`,text:`${context?.state.name||"命主"} · ${horoscope.age.nominalAge||horoscope.age}岁\n流年命宫落本命${chart.palaces[year.index].name}宫；大限命宫落本命${chart.palaces[decadal.index].name}宫。以下按当前排盘的本命、大限与流年位置综合解读，不将星曜象意写成确定事件。`}];
+    const sections=[{title:`${date.getFullYear()}年 · ${year.heavenlyStem}${year.earthlyBranch}流年`,text:`${context?.state.name||"命主"} · ${horoscope.age.nominalAge||horoscope.age}岁\n流年命宫落本命${chart.palaces[year.index].name}宫；大限命宫落本命${chart.palaces[decadal.index].name}宫。以下为年度命理主题，不表示事件必然发生。`}];
     sections.push({title:"今年四化重点",text:year.mutagen.map((name,i)=>{
       const p=chart.palaces.find(p=>[...p.majorStars,...p.minorStars].some(s=>s.name===name));
       return `${name}化${changes[i]}：${meanings[i]}${p?`，落本命${p.name}宫／流年${year.palaceNames[p.index]}宫，涉及${themes[year.palaceNames[p.index]]||"本宫主题"}`:""}`;
@@ -81,8 +81,20 @@
       const annualStars=year.stars[index]||[];
       const support=annualStars.filter(s=>["soft","lucun","flower"].includes(s.type)).map(s=>s.name);
       const pressure=annualStars.filter(s=>s.type==="tough").map(s=>s.name);
+      const surrounding=[0,4,8,6].map(offset=>chart.palaces[(index+offset)%12]);
+      const crossSignals=[];
+      [year,decadal].forEach((layer,layerIndex)=>{
+        layer.mutagen.forEach((star,changeIndex)=>{
+          surrounding.forEach((source,position)=>{
+            if([...source.majorStars,...source.minorStars].some(s=>s.name===star)){
+              crossSignals.push(`${layerIndex===0?"流年":"大限"}${star}化${changes[changeIndex]}${position===0?"入本宫":position===3?"从对宫会照":"从三合宫会照"}：${meanings[changeIndex]}`);
+            }
+          });
+        });
+      });
       const lines=[`${events[name]}。`,`流年${name}落本命${p.name}宫：${main.length?main.map(s=>s.name).join("、"):"无主星"}；${main.map(s=>traits[s.name]).filter(Boolean).join("；")}。`,
         ...transformations.map(text=>text+"。"),
+        ...Array.from(new Set(crossSignals)).map(text=>text+"。"),
         support.length?`${support.join("、")}会入，协助、资源或人际机会增多。`:"",
         pressure.length?`${pressure.join("、")}会入，推进时更易有反复、急躁或额外耗费。`:"",
         `大限在此的宫位为${decadal.palaceNames[index]}，今年${themes[name]||name}与长期的${themes[decadal.palaceNames[index]]||decadal.palaceNames[index]}互相牵动。`];
@@ -91,11 +103,24 @@
     }
     return sections;
   }
-  function showAnnual(chart) {
+  function showAnnual(chart,selectedYear=new Date().getFullYear()) {
     showPalace(chart,chart.palaces.findIndex(p=>p.name==="命宫"));
-    const date=new Date();
+    const date=new Date(selectedYear,6,1,12);
     document.getElementById("ziweiPalaceTitle").textContent=`${date.getFullYear()}年紫微流年分析`;
     const body=document.querySelector("#ziweiPalaceDialog .ziwei-palace-detail");body.replaceChildren();
+    const toolbar=document.createElement("div");toolbar.className="ziwei-year-controls";
+    const select=document.createElement("select");select.setAttribute("aria-label","选择紫微流年年份");
+    const birthYear=Number(chart.solarDate.split("-")[0]);
+    for(let year=birthYear;year<=birthYear+100;year++){
+      const option=document.createElement("option");option.value=year;option.textContent=`${year}年`;option.selected=year===selectedYear;select.append(option);
+    }
+    const shift=delta=>{const year=selectedYear+delta;if(year>=birthYear&&year<=birthYear+100){document.getElementById("ziweiPalaceDialog").close();showAnnual(chart,year);}};
+    for(const [label,delta] of [["上一年",-1],["下一年",1]]){
+      const button=document.createElement("button");button.type="button";button.textContent=delta<0?"‹":"›";button.setAttribute("aria-label",label);button.addEventListener("click",()=>shift(delta));
+      if(delta<0)toolbar.append(button,select);else toolbar.append(button);
+    }
+    select.addEventListener("change",()=>{document.getElementById("ziweiPalaceDialog").close();showAnnual(chart,Number(select.value));});
+    body.append(toolbar);
     annualSections(chart,date).forEach(item=>{
       const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");
       h.textContent=item.title;p.textContent=item.text;section.append(h,p);body.append(section);
@@ -116,6 +141,11 @@
   function analyze(ctx,question) {
     const chart=build(ctx);
     const query=String(question||"");
+    if(/今年|明年|去年|后年|流年|年度|每年|(?:19|20|21)\d{2}/.test(query)){
+      const explicit=query.match(/(?:19|20|21)\d{2}/);
+      const year=explicit?Number(explicit[0]):new Date().getFullYear()+(/后年/.test(query)?2:/明年/.test(query)?1:/去年/.test(query)?-1:0);
+      return `${ctx.state.name||"命主"} · 紫微年度分析\n\n`+annualSections(chart,new Date(year,6,1,12)).map(item=>item.title+"\n"+item.text).join("\n\n");
+    }
     const names=query.includes("财")?["财帛","田宅"]: /感情|婚|夫妻/.test(query)?["夫妻","福德"]: /事业|工作|官禄/.test(query)?["官禄","迁移"]: /健康|疾厄/.test(query)?["疾厄"]:Object.keys(themes).filter(name=>query.includes(name));
     const selected=names.length?names:["命宫","财帛","官禄","夫妻"];
     const palaces=chart.palaces.filter(p=>selected.includes(p.name));

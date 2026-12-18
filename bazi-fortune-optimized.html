@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-ziwei-annual-fullstars-1";
+      const version = "20261218-ziwei-year-selector-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4409,6 +4409,9 @@
     #ziweiPalaceTitle { flex:1; margin:0; padding-left:32px; text-align:center; font-size:17px; }
     #ziweiPalaceDialog header button { width:32px; height:32px; padding:0; border-radius:50%; background:#ffffff65; color:inherit; }
     .ziwei-palace-detail { padding:4px 20px 20px; }
+    .ziwei-year-controls { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0; }
+    .ziwei-year-controls select { width:140px; max-width:60%; padding:8px; border:1px solid #ffffffa0; border-radius:8px; background:#ffffff60; color:inherit; text-align:center; }
+    #ziweiPalaceDialog .ziwei-year-controls button { width:36px; height:36px; padding:0; background:#ffffff60; color:inherit; }
     .ziwei-palace-detail section { padding:12px 0; border-bottom:1px solid #56866c25; }
     .ziwei-palace-detail h4 { margin:0 0 7px; font-size:14px; }
     .ziwei-palace-detail p { margin:0; white-space:pre-line; font-size:13px; line-height:1.85; overflow-wrap:anywhere; }
@@ -5113,7 +5116,7 @@
 
   <script src="vendor/lunar-1.7.7.js"></script>
   <script src="vendor/iztro-2.7.1.min.js"></script>
-  <script src="ziwei-chart.js?v=20261218-ziwei-annual-fullstars-1"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-year-selector-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -15936,6 +15939,6 @@
   </script>
   <script src="daily-fortune.js?v=20261216-daily-tarot-1"></script>
   <script src="monthly-video-reference.js?v=20261216-month-concise-1"></script>
-  <script src="ai-fate-chat.js?v=20261218-ziwei-ai-mutagen-1"></script>
+  <script src="ai-fate-chat.js?v=20261218-ziwei-year-selector-1"></script>
 </body>
 </html>
