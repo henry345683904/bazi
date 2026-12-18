@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-ziwei-one-screen-1";
+      const version = "20261218-ziwei-annual-fullstars-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4385,8 +4385,11 @@
     .ziwei-palace { display:flex; flex-direction:column; min-width:0; padding:8px; border:1px solid #ffffffb0; border-radius:8px; background:#effff52b; }
     .ziwei-palace h3 { margin:0 0 7px; font-size:15px; text-align:center; color:#7c334c; }
     .ziwei-stars { display:flex; flex-wrap:wrap; align-content:start; gap:3px 8px; font-size:12px; line-height:1.5; }
-    .ziwei-stars .ziwei-secondary { display:none; }
-    .ziwei-extra-count { width:100%; font-size:10px; opacity:.7; font-weight:400; }
+    .ziwei-stars .ziwei-secondary { display:inline-flex; font-size:9px; font-weight:400; opacity:.86; }
+    .ziwei-extra-count { display:none; }
+    .ziwei-center[role=button] { cursor:pointer; border-radius:12px; }
+    .ziwei-center[role=button]:focus-visible { outline:2px solid #24785b; }
+    .ziwei-center > :last-child { color:#116a50; text-decoration:underline; font-weight:600; }
     .ziwei-stars > span { display:flex; flex-wrap:wrap; align-items:center; gap:3px; min-width:0; }
     .ziwei-star-name { white-space:nowrap; }
     .ziwei-brightness { font-size:10px; font-weight:400; opacity:.8; }
@@ -4415,7 +4418,10 @@
       #ziweiChart { gap:3px; min-height:320px; }
       .ziwei-palace { padding:4px 3px; }
       .ziwei-palace h3 { font-size:11px; margin-bottom:4px; line-height:1.3; }
-      .ziwei-stars { font-size:10px; gap:2px 4px; line-height:1.4; }
+      .ziwei-stars { font-size:10px; gap:1px 3px; line-height:1.25; }
+      .ziwei-stars .ziwei-secondary { font-size:8px; line-height:1.25; }
+      .ziwei-stars > .ziwei-major { width:100%; }
+      .ziwei-brightness { font-size:8px; }
       .ziwei-stars > span { gap:2px; }
       .ziwei-center { font-size:10px; gap:5px; padding:3px; }
       .ziwei-center > :first-child { font-size:15px; }
@@ -5107,7 +5113,7 @@
 
   <script src="vendor/lunar-1.7.7.js"></script>
   <script src="vendor/iztro-2.7.1.min.js"></script>
-  <script src="ziwei-chart.js?v=20261218-ziwei-one-screen-1"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-annual-fullstars-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>

@@ -48,6 +48,60 @@
     context = ctx;
     if (active) render();
   }
+  function annualSections(chart,date) {
+    const horoscope=chart.horoscope(`${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`);
+    const year=horoscope.yearly,decadal=horoscope.decadal;
+    const changes=["禄","权","科","忌"];
+    const meanings=["资源、收入或支持增加","职责、决策和主导任务增加","学习、文件、名声与认可增加","挂心、反复、阻力与支出增加"];
+    const events={
+      命宫:"个人方向、身份角色和生活安排成为今年的重心",
+      兄弟:"与兄弟姐妹、同辈之间的联系、分工和往来增加",
+      夫妻:"伴侣沟通、关系定位和共同安排成为重点",
+      子女:"子女的学习、照顾和后续计划占用更多精力",
+      财帛:"收入来源、结算回款、消费和积累安排更受关注",
+      疾厄:"作息、身心负担与恢复节律成为关注主题",
+      迁移:"出行、异地往来、换环境和对外接触增多",
+      仆役:"朋友、客户、合作伙伴和团队分工有变化",
+      交友:"朋友、客户、合作伙伴和团队分工有变化",
+      官禄:"岗位职责、项目推进和职业方向成为重点",
+      田宅:"居住安排、家庭开销和房产事务更受关注",
+      福德:"休闲、睡眠、情绪和精神满足感成为重点",
+      父母:"与父母长辈的联系，以及家庭支持、文件事务增加"
+    };
+    const sections=[{title:`${date.getFullYear()}年 · ${year.heavenlyStem}${year.earthlyBranch}流年`,text:`${context?.state.name||"命主"} · ${horoscope.age.nominalAge||horoscope.age}岁\n流年命宫落本命${chart.palaces[year.index].name}宫；大限命宫落本命${chart.palaces[decadal.index].name}宫。以下按当前排盘的本命、大限与流年位置综合解读，不将星曜象意写成确定事件。`}];
+    sections.push({title:"今年四化重点",text:year.mutagen.map((name,i)=>{
+      const p=chart.palaces.find(p=>[...p.majorStars,...p.minorStars].some(s=>s.name===name));
+      return `${name}化${changes[i]}：${meanings[i]}${p?`，落本命${p.name}宫／流年${year.palaceNames[p.index]}宫，涉及${themes[year.palaceNames[p.index]]||"本宫主题"}`:""}`;
+    }).join("\n")});
+    for(const name of ["命宫","财帛","官禄","夫妻","疾厄","父母","兄弟","子女","迁移","仆役","田宅","福德"]){
+      const index=year.palaceNames.indexOf(name);if(index<0)continue;
+      const p=chart.palaces[index],opposite=chart.palaces[(index+6)%12];
+      const main=p.majorStars.length?p.majorStars:opposite.majorStars;
+      const transformations=year.mutagen.flatMap((star,i)=>[...p.majorStars,...p.minorStars].some(s=>s.name===star)?[`${star}化${changes[i]}，${meanings[i]}`]:[]);
+      const annualStars=year.stars[index]||[];
+      const support=annualStars.filter(s=>["soft","lucun","flower"].includes(s.type)).map(s=>s.name);
+      const pressure=annualStars.filter(s=>s.type==="tough").map(s=>s.name);
+      const lines=[`${events[name]}。`,`流年${name}落本命${p.name}宫：${main.length?main.map(s=>s.name).join("、"):"无主星"}；${main.map(s=>traits[s.name]).filter(Boolean).join("；")}。`,
+        ...transformations.map(text=>text+"。"),
+        support.length?`${support.join("、")}会入，协助、资源或人际机会增多。`:"",
+        pressure.length?`${pressure.join("、")}会入，推进时更易有反复、急躁或额外耗费。`:"",
+        `大限在此的宫位为${decadal.palaceNames[index]}，今年${themes[name]||name}与长期的${themes[decadal.palaceNames[index]]||decadal.palaceNames[index]}互相牵动。`];
+      if(name==="疾厄")lines.push("健康项只描述身心关注主题，不根据命盘断定具体疾病。");
+      sections.push({title:`今年${name==="命宫"?"整体走势":name+"主题"}`,text:lines.filter(Boolean).join("\n")});
+    }
+    return sections;
+  }
+  function showAnnual(chart) {
+    showPalace(chart,chart.palaces.findIndex(p=>p.name==="命宫"));
+    const date=new Date();
+    document.getElementById("ziweiPalaceTitle").textContent=`${date.getFullYear()}年紫微流年分析`;
+    const body=document.querySelector("#ziweiPalaceDialog .ziwei-palace-detail");body.replaceChildren();
+    annualSections(chart,date).forEach(item=>{
+      const section=document.createElement("section"),h=document.createElement("h4"),p=document.createElement("p");
+      h.textContent=item.title;p.textContent=item.text;section.append(h,p);body.append(section);
+    });
+    document.getElementById("ziweiPalaceDialog").scrollTop=0;
+  }
   function fitChart() {
     const host=document.getElementById("ziweiChart");
     if(!host||!active)return;
@@ -79,10 +133,14 @@
       const chart = build(context);
       const center = document.createElement("div");
       center.className = "ziwei-center";
+      center.tabIndex=0;center.setAttribute("role","button");
+      center.setAttribute("aria-label","查看今年紫微流年分析");center.setAttribute("aria-haspopup","dialog");
+      center.addEventListener("click",()=>showAnnual(chart));
+      center.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();showAnnual(chart);}});
       for (const text of ["紫微斗数", context.state.name || "命主",
         `${chart.gender} · ${chart.fiveElementsClass}`, chart.solarDate,
         chart.lunarDate, `${chart.time} ${chart.timeRange}`,
-        `命主 ${chart.soul} · 身主 ${chart.body}`]) {
+        `命主 ${chart.soul} · 身主 ${chart.body}`,`${new Date().getFullYear()}年运势 ›`]) {
         const line = document.createElement("div"); line.textContent = text; center.append(line);
       }
       host.append(center);
