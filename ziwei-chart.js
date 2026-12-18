@@ -48,6 +48,13 @@
     context = ctx;
     if (active) render();
   }
+  function fitChart() {
+    const host=document.getElementById("ziweiChart");
+    if(!host||!active)return;
+    const top=host.getBoundingClientRect().top+window.scrollY;
+    host.style.height=`${Math.max(320,window.innerHeight-top-88)}px`;
+  }
+  window.addEventListener("resize",fitChart);
   function build(ctx) {
     const date=ctx.birthDate,hour=date.getHours();
     return window.iztro.astro.bySolar(`${date.getFullYear()}-${date.getMonth()+1}-${date.getDate()}`,hour===23?12:Math.floor((hour+1)/2),ctx.state.gender,true,"zh-CN");
@@ -96,6 +103,7 @@
         [...palace.majorStars,...palace.minorStars,...palace.adjectiveStars].forEach(star => {
           const item = document.createElement("span");
           item.className = palace.majorStars.includes(star) ? "ziwei-major" : "";
+          if(!palace.majorStars.includes(star)&&!star.mutagen)item.classList.add("ziwei-secondary");
           const label=document.createElement("span");
           label.className="ziwei-star-name";label.textContent=star.name;
           item.append(label);
@@ -115,6 +123,10 @@
         if (!palace.majorStars.length) {
           const empty = document.createElement("span"); empty.textContent = "无主星"; stars.prepend(empty);
         }
+        const extra=document.createElement("small");
+        extra.className="ziwei-extra-count";
+        extra.textContent=`辅杂曜${[...palace.minorStars,...palace.adjectiveStars].filter(star=>!star.mutagen).length}`;
+        stars.append(extra);
         cell.append(stars);
         const footer = document.createElement("div"); footer.className = "ziwei-palace-footer";
         for(const text of [`${palace.heavenlyStem}${palace.earthlyBranch} · ${palace.changsheng12}`,`${palace.decadal.range.join("–")}岁`]){
@@ -122,6 +134,7 @@
         }
         cell.append(footer); host.append(cell);
       });
+      fitChart();
     } catch (error) {
       host.textContent = error.message || "出生资料无法排盘";
     }
@@ -139,8 +152,8 @@
       button.setAttribute("aria-pressed", String(active));
       full.classList.toggle("is-ziwei", active);
       host.hidden = !active;
-      if (active) render();
       full.querySelector(".panel-title h2").textContent = active ? "紫微斗数命盘" : "八字排盘结果";
+      if (active) render();
     });
   });
 })();
