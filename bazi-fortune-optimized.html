@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-disaster-summary-complete-1";
+      const version = "20261218-ziwei-chart-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -4374,6 +4374,30 @@
       grid-auto-rows:auto;
     }
     #basicAnalysisView .basic-analysis-block h3 { margin:0 0 5px; }
+    .chart-mode-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; }
+    #ziweiToggle { cursor:pointer; color:#176b57; background:#ffffff50; white-space:nowrap; }
+    #fullChart.is-ziwei .natal-glass > :not(.panel-title),
+    #fullChart.is-ziwei > :not(.natal-glass):not(#ziweiChart) { display:none !important; }
+    #ziweiChart[hidden] { display:none !important; }
+    #ziweiChart { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(170px,auto)); gap:5px; width:100%; }
+    .ziwei-center { grid-column:2/4; grid-row:2/4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; font-size:14px; overflow-wrap:anywhere; }
+    .ziwei-center > :first-child { font-size:21px; font-weight:700; }
+    .ziwei-palace { display:flex; flex-direction:column; min-width:0; padding:8px; border:1px solid #ffffffb0; border-radius:8px; background:#effff52b; }
+    .ziwei-palace h3 { margin:0 0 7px; font-size:15px; text-align:center; color:#7c334c; }
+    .ziwei-stars { display:flex; flex-wrap:wrap; gap:5px 9px; font-size:12px; line-height:1.6; }
+    .ziwei-major { font-weight:700; color:#21674e; }
+    .ziwei-palace-footer { margin-top:auto; padding-top:10px; font-size:10px; text-align:center; }
+    @media(max-width:620px) {
+      #ziweiChart { gap:3px; grid-template-rows:repeat(4,minmax(150px,auto)); }
+      .ziwei-palace { padding:5px 3px; }
+      .ziwei-palace h3 { font-size:12px; }
+      .ziwei-stars { font-size:10px; gap:3px; }
+      .ziwei-center { font-size:11px; gap:8px; padding:4px; }
+      .ziwei-center > :first-child { font-size:17px; }
+      .ziwei-palace-footer { font-size:9px; }
+      #fullChart .panel-title { flex-wrap:wrap; gap:8px; }
+      .chart-mode-actions { margin-left:auto; }
+    }
     #basicAnalysisView .analysis-detail-trigger {
       display:block; width:100%; position:relative; text-align:center;
       padding:15px 24px; border:0; border-top:1px solid #759b8530;
@@ -4673,7 +4697,7 @@
           <section class="chart-glass-part natal-glass">
           <div class="panel-title">
             <h2>八字排盘结果</h2>
-            <span class="tag" id="chartTag">点击条目看细节</span>
+            <div class="chart-mode-actions"><button type="button" class="tag" id="ziweiToggle" aria-pressed="false">紫微斗数</button><span class="tag" id="chartTag">点击条目看细节</span></div>
           </div>
           <div class="detail-box" id="patternBox">
             <div class="detail-title">
@@ -5057,6 +5081,8 @@
   <div class="toast" id="toast">已复制链接</div>
 
   <script src="vendor/lunar-1.7.7.js"></script>
+  <script src="vendor/iztro-2.7.1.min.js"></script>
+  <script src="ziwei-chart.js?v=20261218-ziwei-chart-1"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -13514,6 +13540,7 @@
       renderLuckTimeline();
       renderFlowYears();
       document.getElementById("chartTag").textContent = `${ctx.state.name || "命主"}完整命盘`;
+      window.MyFateZiwei?.refresh(ctx);
     }
 
     function revealFullChart() {
