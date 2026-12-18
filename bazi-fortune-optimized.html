@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-analysis-unified-1";
+      const version = "20261218-analysis-dialog-titles-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14928,7 +14928,7 @@
               dialog.addEventListener("click", event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
               document.body.append(dialog);
             }
-            document.getElementById("analysisDetailTitle").textContent = title.textContent;
+            document.getElementById("analysisDetailTitle").textContent = section === overview ? `${labels[index]}分析` : title.textContent;
             const body = document.getElementById("analysisDetailBody");
             body.replaceChildren(...Array.from(section.children).filter(node => node !== title).map(node => node.cloneNode(true)));
             dialog.showModal();
