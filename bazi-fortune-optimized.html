@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-analysis-glass-popup-1";
+      const version = "20261218-analysis-unified-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -14867,18 +14867,32 @@
         });
         if (!results.length) add(index === 1 ? "暂未筛出突出的感情事件或年份。" : "暂未筛出明确的重点灾祸时段。");
       }
-      return index === 0 ? results : results.slice(0, index === 2 ? 6 : 4);
+      return results;
     }
 
     function organizeAnalysisFolders() {
       const labels = ["健康", "感情", "财运", "灾祸"];
       document.querySelectorAll("#basicAnalysisView .analysis-content").forEach((content, index) => {
         if (content.classList.contains("analysis-folders")) return;
-        const results = analysisResultSummary(content, index);
+        const integrated = Array.from(content.children).filter(section => /^(感情综合分析|综合财运|综合分析)$/.test(section.querySelector(":scope > summary")?.textContent || ""));
+        const summarySource = content.cloneNode(true);
+        // Keep all result sentences from the integrated section, without its calculation paragraphs.
+        const results = analysisResultSummary(summarySource, index);
+        integrated.forEach(section => {
+          section.querySelectorAll("p").forEach(node => {
+            const text = node.textContent.trim();
+            const outcome = text.match(/(?:具体表现为|对应对象容易)([^。]+)/);
+            if (outcome) {
+              const result = `${text.includes("对应对象容易") ? "对象容易" : ""}${outcome[1]}。`;
+              if (!results.some(item => item.includes(result) || result.includes(item))) results.push(result);
+            }
+          });
+          section.remove();
+        });
         const overview = document.createElement("details");
         overview.className = "five-ghost-details";
         const summary = document.createElement("summary");
-        summary.textContent = "总分析";
+        summary.textContent = "综合分析";
         const overviewBody = document.createElement("div");
         overviewBody.className = "analysis-folder-content";
         results.forEach(text => {
@@ -14894,7 +14908,8 @@
         const detailBody = document.createElement("div");
         detailBody.className = "analysis-folder-content";
         while (content.firstChild) detailBody.append(content.firstChild);
-        detailBody.querySelectorAll("details").forEach(section => {
+        let overviewTrigger;
+        [overview, ...detailBody.querySelectorAll("details")].forEach(section => {
           const title = section.querySelector(":scope > summary");
           if (!title) return;
           const trigger = document.createElement("button");
@@ -14919,10 +14934,11 @@
             dialog.showModal();
           });
           section.replaceWith(trigger);
+          if (section === overview) overviewTrigger = trigger;
         });
         detail.append(detailTitle, detailBody);
         content.classList.add("analysis-folders");
-        content.append(overview, detail);
+        content.append(overviewTrigger, detail);
       });
     }
 
