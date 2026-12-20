@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-fun-more-rules-1";
+      const version = "20261218-fun-peer-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -15688,6 +15688,9 @@
       if (foodAreas.length) results.push(`${uniqueList(foodAreas).join("、")}偏大的趣味对应。`);
       const woodAreas = slots.filter(slot => (slot.source === "stem" ? stemElement[slot.stem] : branchElement[slot.branch]) === "木").map(slot => slot.area);
       if (woodAreas.length) results.push(`${uniqueList(woodAreas).join("、")}毛发较多的趣味对应。`);
+      const otherStems = ctx.pillars.flatMap((pillar, index) =>
+        (index === 2 ? [] : [pillar.stem]).concat(hiddenStems[pillar.branch] || []));
+      if (!otherStems.some(stem => tenGod(ctx.pillars[2].stem, stem) === "比肩")) results.push("不爱运动的趣味对应。");
       return results;
     }
 
