@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <script>
     (() => {
-      const version = "20261218-fun-dedup-1";
+      const version = "20261218-fun-more-rules-1";
       let checking = false;
       async function checkAppVersion() {
         if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
@@ -15680,6 +15680,14 @@
           .map(stem => `${slot.area}、${baziStemOrgan(stem)}`);
       });
       if (owlOrgans.length) results.push(`命理淤堵关注项：${uniqueList(owlOrgans.flatMap(text => text.split("、")).map(text => text.trim()).filter(Boolean)).join("、")}。`);
+      if (ctx.pillars[1].branch === "丑") results.push("民俗趣味标签：观音身边的童子。");
+      const foodAreas = slots.filter(slot => {
+        const sourceStems = slot.source === "stem" ? [slot.stem] : hiddenStems[slot.branch] || [];
+        return sourceStems.some(stem => tenGod(ctx.pillars[2].stem, stem) === "食神");
+      }).map(slot => slot.area);
+      if (foodAreas.length) results.push(`${uniqueList(foodAreas).join("、")}偏大的趣味对应。`);
+      const woodAreas = slots.filter(slot => (slot.source === "stem" ? stemElement[slot.stem] : branchElement[slot.branch]) === "木").map(slot => slot.area);
+      if (woodAreas.length) results.push(`${uniqueList(woodAreas).join("、")}毛发较多的趣味对应。`);
       return results;
     }
 
